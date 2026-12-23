@@ -17,6 +17,7 @@ import urllib.parse
 
 from .api import APIError, api  
 from .character import Character
+from .live_map import LiveMapSharer
 from .mumble import MumbleData
 from .settings import config
 from .sdk import DiscordSDK
@@ -108,6 +109,9 @@ class GW2RPC:
                 return None
 
         self.sdk = DiscordSDK(GW2RPC_APP_ID)
+        self.live_map = LiveMapSharer(HEADERS)
+        # What the live map may show, None if not in game
+        self.live_status = None
         self.registry = fetch_registry()
         self.support_invite = fetch_support_invite()
         self.process = None
@@ -138,6 +142,11 @@ class GW2RPC:
         if config.webhooks:
             yes_no = _("Yes") if config.announce_raid else _("No")
             menu_options += ((_("Announce raids:") + f" {yes_no}", None, self.toggle_announce_raid), )
+        yes_no = _("Yes") if config.share_position else _("No")
+        menu_options += ((_("Share position on gw2rpc.info/map:") + f" {yes_no}", None, self.toggle_share_position), )
+        if config.share_position:
+            yes_no = _("Yes") if config.share_name else _("No")
+            menu_options += ((_("Show my character name there:") + f" {yes_no}", None, self.toggle_share_name), )
         return menu_options
 
     def create_systray(self):
@@ -193,6 +202,7 @@ class GW2RPC:
         return mumble_objects
 
     def shutdown(self, _=None):
+        self.live_map.close()
         os._exit(0)  # Nuclear option
 
     def about(self, _):
@@ -212,6 +222,35 @@ class GW2RPC:
         config.change_boolean_item("Webhooks", "AnnounceRaid", config.announce_raid)
         menu_options = self.get_systray_menu()
         self.systray.update(menu_options=menu_options)
+
+    def toggle_share_position(self, _):
+        config.share_position = not config.share_position
+        config.change_boolean_item("LiveMap", "SharePosition", config.share_position)
+        self.systray.update(menu_options=self.get_systray_menu())
+
+    def toggle_share_name(self, _):
+        config.share_name = not config.share_name
+        config.change_boolean_item("LiveMap", "ShareName", config.share_name)
+        self.systray.update(menu_options=self.get_systray_menu())
+
+    def get_live_status(self, data, map_info):
+        """
+        Collects what the live map may show. Contains the name only if the player wants that
+        """
+        if "continent_rect" not in map_info:
+            return None
+        x, y = self.convert_mumble_coordinates(map_info, self.game.get_position())
+        return {
+            "map": map_info["id"],
+            "region": map_info.get("region_id"),
+            "x": x,
+            "y": y,
+            "profession": data["profession"],
+            "specialization": data["spec"],
+            "mount": data["mount_index"],
+            "commander": bool(data["commander"]),
+            "name": data["name"] if config.share_name else None,
+        }
 
     def check_for_updates(self):
         def get_build():
@@ -419,6 +458,7 @@ class GW2RPC:
         active, active_p = self.get_active_instance()
         self.game = active if active else self.game
         self.process = active_p if active_p else self.process
+        self.live_status = None
         # TODO maybe self.process instead of active_p here?
         data = self.game.get_mumble_data(process=active_p)
         if not data:
@@ -453,6 +493,7 @@ class GW2RPC:
             log.error("API Error!")
             self.last_map_info = None
             return None
+        self.live_status = self.get_live_status(data, map_info)
         state, map_asset = self.get_map_asset(map_info, mount_index=mount_index)
 
         tag = tag if config.display_tag else ""
@@ -724,6 +765,7 @@ class GW2RPC:
                         data = self.get_activity()
                     except requests.exceptions.ConnectionError:
                         raise GameNotRunningError
+                    self.live_map.update(self.live_status, config.share_position)
                     if not self.sdk.app:
                         self.sdk.start()
                         log.debug("starting self.sdk")
@@ -747,6 +789,7 @@ class GW2RPC:
                     self.timeticks = (self.timeticks + 1) % 1000
                 except GameNotRunningError:
                     self.interval = 5
+                    self.live_map.update(None, False)
                     if self.game:
                         self.game.close_map()
                     if self.sdk.app:

@@ -42,8 +42,9 @@ Your character, your map, the boss you are fighting: always up to date.</p>
 **And also**
 
 - 📣 **[Raid announcer](#raid-announcer):** posts to your Discord server when you tag up
+- 🌐 **[Live map](#live-map):** appear on a map of Tyria with other players, if you choose to
 - 💬 **Five languages:** English, German, French, Spanish and Portuguese
-- 🔒 **You decide what is shared:** guild tag, commander tag, mount and closest point of interest can each be turned off
+- 🔒 **You decide what is shared:** guild tag, commander tag, mount and closest point of interest can each be turned off, and the live map is opt-in
 
 The guild tag and region need a [Guild Wars 2 API key](https://account.arena.net/applications).
 
@@ -104,6 +105,10 @@ Both versions have the same options. In the standalone client they are in `confi
 | Show closest point of interest | On | `DisableCompletely` ¹ | Shows roughly where you are on the map |
 | Also show it in WvW | On | `DisableInWvW` ¹ | Turn off to keep your position in WvW private. The map is still shown. |
 | Show chat code button | On | `HidePoiButton` ¹ ² | Lets others copy the chat code |
+| **Live map** | | **`[LiveMap]`** | |
+| Share my position on the live map | **Off** | `SharePosition` | See [Live map](#live-map) |
+| Include my character name | **Off** | `ShareName` | Lets everyone search for you there |
+| Hotkey to stop sharing | None | – | Turns off sharing your position. It never turns it on |
 | **Raid announcer** | | **`[Webhooks]`** | |
 | Announce when I tag up | On | `AnnounceRaid` | Does nothing until you add a webhook |
 | Also announce in WvW | On | `DisableInWvW` ¹ | Turn off to only announce outside of WvW |
@@ -135,6 +140,10 @@ DisableInWvW = False
 DisableCompletely = False
 HidePoiButton = False           ; Don't show the copy and paste button for the PoI if True
 
+[LiveMap]
+SharePosition = False           ; Show your position on gw2rpc.info/map if True
+ShareName = False               ; Also show your character name there if True
+
 [Webhooks]
 WebHook = https://discord.com/api/webhooks/887....b3bfdyCiz7y
 AnnounceRaid = True
@@ -159,6 +168,25 @@ To pause it, turn off **Announce when I tag up** in Blish HUD, or right-click th
 Keep the URL to yourself: anyone who has it can post to your channel.
 
 <br clear="right">
+
+## Live map
+
+On [gw2rpc.info/map](https://gw2rpc.info/map) you can see where other players are exploring Tyria, and appear there yourself. **This is off by default. As long as you do not turn it on, GW2RPC sends nothing to the map.**
+
+Turn on **Share my position on the live map** in Blish HUD, or click **Share position on gw2rpc.info/map** in the tray menu of the standalone client.
+
+**What others can see then**
+
+- Your position, about a minute late and rounded to about 30 metres
+- Your specialization, your mount and whether you are a commander
+- Your character name, only if you turn that on as well
+
+**What is never sent**
+
+- Your account name, your guild and your API key
+- Anything while you are in WvW, PvP, instances or guild halls
+
+When you turn it off, enter one of these places or close the game, you are removed right away, or after 90 seconds at the latest if the server cannot be reached. Positions are only kept in the server's memory, and never stored. The [source code of the server](https://github.com/n1tr0-5urf3r/gw2rpc-site-rewrite/tree/master/live) is public.
 
 ## Questions
 
@@ -224,6 +252,7 @@ This creates a GitHub release with the `.bhm` and its SHA-256 hash. It is delibe
 | `Presence` | Decides which texts and images to show |
 | `Api` | Guild Wars 2 API |
 | `Discord` | Discord connection and raid announcer |
+| `Live` | Live map, including its privacy rules |
 
 </details>
 

@@ -51,6 +51,10 @@ class Config:
                 "AnnounceRaid": True,
                 "DisableInWvW": False
             }
+            self.config["LiveMap"] = {
+                "SharePosition": False,
+                "ShareName": False
+            }
             with open("config.ini", "w") as cfile:
                 self.config.write(cfile)
         self.config.read("config.ini")
@@ -91,7 +95,13 @@ class Config:
         self.announce_raid = set_boolean("Webhooks", "AnnounceRaid", fallback=True)
         self.disable_raid_announce_in_wvw = set_boolean("Webhooks", "DisableInWvW")
 
+        # Both must stay off unless the player turns them on
+        self.share_position = set_boolean("LiveMap", "SharePosition", fallback=False)
+        self.share_name = set_boolean("LiveMap", "ShareName", fallback=False)
+
     def change_boolean_item(self, section, item, value: boolean):
+        if not self.config.has_section(section):
+            self.config.add_section(section)
         self.config.set(section, item, str(value))
         try:
             with open('config.ini', 'w') as f:
