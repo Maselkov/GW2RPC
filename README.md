@@ -87,7 +87,7 @@ You need Blish HUD 1.2.0 or newer.
 
 You need [Raidcore Nexus](https://raidcore.gg/Nexus), which loads addons directly into the game. Our addon is new, so please [tell us](#questions) about any problems.
 
-1. Download `gw2rpc_nexus.dll` from the [addon releases](https://github.com/Maselkov/GW2RPC-Nexus/releases).
+1. Download `gw2rpc_nexus.dll` from the [addon releases](https://github.com/Maselkov/GW2RPC/releases?q=nexus).
 2. Move it to the `addons` folder inside your Guild Wars 2 folder.
 3. In the game, open Nexus and load **GW2RPC**. Your status appears on Discord within a few seconds.
 4. *Optional:* open the addon's options and enter an API key with the `account` and `characters` permissions to show your guild tag and region.
@@ -345,7 +345,7 @@ GitHub Actions builds and tests every change to the addon or the core and attach
    git push origin nexus-v0.1.0
    ```
 
-This creates the release `v0.1.0` in [GW2RPC-Nexus](https://github.com/Maselkov/GW2RPC-Nexus), a repository that has nothing but the releases of the addon. Nexus looks there for updates. It picks the release with the highest version, which would always be the standalone client in this repository.
+This creates a GitHub release with the `.dll`, which is not marked as "latest" for the same reason as the module. The same file is copied to [GW2RPC-Nexus](https://github.com/Maselkov/GW2RPC-Nexus) as release `v0.1.0`. That repository has nothing but the releases of the addon, and Nexus looks there for updates. It picks the release with the highest version, which would always be the standalone client in this repository.
 
 The workflow needs the secret `NEXUS_RELEASE_TOKEN` in this repository: a [fine-grained token](https://github.com/settings/personal-access-tokens/new) that has access to only `GW2RPC-Nexus`, with read and write permission for *Contents*. Replace it before it expires.
 

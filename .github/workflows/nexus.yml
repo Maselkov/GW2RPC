@@ -1,8 +1,8 @@
 name: Nexus addon
 
 # Builds and tests the addon on every change to it or the shared core. Pushing a tag such as
-# "nexus-v0.1.0" also publishes the .dll file as release "v0.1.0" of GW2RPC-Nexus,
-# where Nexus looks for updates.
+# "nexus-v0.1.0" also publishes a GitHub release with the .dll file. The same file is copied to
+# GW2RPC-Nexus as release "v0.1.0", because that is where Nexus looks for updates.
 on:
   push:
     branches: [master]
@@ -75,6 +75,8 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/nexus-v')
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -82,9 +84,8 @@ jobs:
 
       - name: Publish the release
         env:
-          # A token that may write to the contents of GW2RPC-Nexus.
-          GH_TOKEN: ${{ secrets.NEXUS_RELEASE_TOKEN }}
-          GH_REPO: ${{ github.repository_owner }}/GW2RPC-Nexus
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           SOURCE: https://github.com/${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
@@ -97,21 +98,39 @@ jobs:
             exit 1
           fi
 
+          mv target/release/gw2rpc_nexus.dll .
+          hash="$(sha256sum gw2rpc_nexus.dll | cut -d ' ' -f 1 | tr '[:lower:]' '[:upper:]')"
+
+          {
+            echo "GW2RPC addon for [Raidcore Nexus](https://raidcore.gg/Nexus). See the [readme]($SOURCE/blob/$TAG/README.md#raidcore-nexus-addon) for how to install it. Nexus updates it by itself."
+            echo
+            echo "SHA-256: \`$hash\`"
+          } > notes.md
+
+          # "Latest" stays with the standalone client, which shares this release page.
+          gh release create "$TAG" gw2rpc_nexus.dll \
+            --verify-tag \
+            --latest=false \
+            --title "Raidcore Nexus addon v$version" \
+            --notes-file notes.md
+
+      # Nexus picks the release with the highest version of a repository. Here, that would be the
+      # standalone client, so it looks into a repository that has nothing but the addon.
+      - name: Copy it to where Nexus looks for updates
+        env:
+          # A token that may write to the contents of GW2RPC-Nexus.
+          GH_TOKEN: ${{ secrets.NEXUS_RELEASE_TOKEN }}
+          GH_REPO: ${{ github.repository_owner }}/GW2RPC-Nexus
+          SOURCE: https://github.com/${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::The secret NEXUS_RELEASE_TOKEN is missing. The readme explains how to create it."
             exit 1
           fi
 
-          mv target/release/gw2rpc_nexus.dll .
-          hash="$(sha256sum gw2rpc_nexus.dll | cut -d ' ' -f 1 | tr '[:lower:]' '[:upper:]')"
-
-          {
-            echo "GW2RPC addon for [Nexus](https://raidcore.gg/Nexus). See the [readme]($SOURCE/blob/$TAG/README.md#nexus-addon) for how to install it, and the [source code]($SOURCE/tree/$TAG/nexus)."
-            echo
-            echo "SHA-256: \`$hash\`"
-          } > notes.md
-
           # Nexus only accepts tags such as "v0.1.0", and downloads the first .dll file.
+          version="${TAG#nexus-v}"
           gh release create "v$version" gw2rpc_nexus.dll \
             --title "v$version" \
-            --notes-file notes.md
+            --notes "Copy of [this release]($SOURCE/releases/tag/$TAG) for the automatic updates of Nexus."

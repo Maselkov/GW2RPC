@@ -1,6 +1,6 @@
 [package]
 name = "gw2rpc_nexus"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Maselkov, N1tR0"]
 description = "Shows your character, map, closest point of interest and current raid or fractal boss on Discord. Can announce on Discord when you tag up."
 edition.workspace = true

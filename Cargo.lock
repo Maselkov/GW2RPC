@@ -698,7 +698,7 @@ dependencies = [
 
 [[package]]
 name = "gw2rpc_nexus"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "gw2rpc-core",
  "log",
