@@ -116,6 +116,9 @@ UninstPage instfiles
 !insertmacro Func_StrRep ""
 
 Function .onInit
+  ; Already set by /D=<folder>, or to where GW2RPC was installed before
+  StrCmp $INSTDIR "" 0 done
+
   ; The default installation directory of GW2
   SetRegView 64
   ReadRegStr $1 HKLM "Software\ArenaNet\Guild Wars 2" "Path"
