@@ -1,6 +1,6 @@
 {
   "name": "GW2RPC - Discord Rich Presence",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "namespace": "gw2rpc.richpresence",
   "package": "GW2RPC.BlishHud.dll",
   "manifest_version": 1,

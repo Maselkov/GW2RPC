@@ -60,7 +60,11 @@ public sealed class DiscordPresenceClient : IDisposable {
     }
 
     private DiscordRpcClient Connect() {
-        var client = new DiscordRpcClient(ApplicationId, _pipe);
+        var client = new DiscordRpcClient(ApplicationId, _pipe) {
+            // Repeats are already filtered here. The library would also drop the presence that
+            // has to be sent again after Discord was restarted.
+            SkipIdenticalPresence = false
+        };
 
         client.OnReady            += (_, _) => SetConnected(client, true);
         client.OnClose            += (_, _) => SetConnected(client, false);
