@@ -149,7 +149,7 @@ All versions share these options. In the standalone client they are in `config.i
 
 ¹ Works the other way round in `config.ini`: `True` turns the feature off.
 
-The Nexus addon has two more:
+In Nexus, the hotkey is missing, but there are two more:
 
 | Nexus | Default | What it does |
 |---|:---:|---|
@@ -212,7 +212,7 @@ Keep the URL to yourself: anyone who has it can post to your channel.
 
 On [gw2rpc.info/map](https://gw2rpc.info/map) you can see where other players are exploring Tyria, and appear there yourself. It is about the position of your character in the game, never about where you really are. **This is off by default. As long as you do not turn it on, GW2RPC sends nothing to the map.**
 
-Turn on **Share my in-game position on the live map** in Blish HUD, or click **Share in-game position on gw2rpc.info/map** in the tray menu of the standalone client.
+Turn on **Share my in-game position on the live map** in Blish HUD, or click **Share in-game position on gw2rpc.info/map** in the tray menu of the standalone client. The Nexus addon has the same option as Blish HUD.
 
 **What others can see then**
 
@@ -243,6 +243,8 @@ Tell us on our [Discord server](https://discord.gg/SSqkNrM) or [open an issue](h
 The standalone client (`client`) and the Nexus addon (`nexus`) are written in Rust and share most of their code (`core`). The Blish HUD module (`blishhud`) is written in C#. All of them use the same Discord application, the translations in `locales`, and the registry of maps and bosses on gw2rpc.info.
 
 **Standalone client:** see [its readme](client/README.md).
+
+**Shared Rust core:** see [its readme](core/README.md).
 
 <details>
 <summary><b>Blish HUD module: building</b></summary>
@@ -299,14 +301,14 @@ This creates a GitHub release with the `.bhm` and its SHA-256 hash. It is delibe
 <summary><b>Nexus addon: building</b></summary>
 <br>
 
-You need [Rust](https://rustup.rs) 1.91 or newer. On Windows, run in the `nexus` folder:
+You need [Rust](https://rustup.rs) 1.91 or newer. On Windows, run in the main folder:
 
 ```
-cargo test
-cargo build --release
+cargo test -p gw2rpc_nexus -p gw2rpc-core
+cargo build --release -p gw2rpc_nexus
 ```
 
-The addon is written to `target\release\gw2rpc_nexus.dll`. The tests also run on other systems. Those that use the real APIs are skipped, unless you run `cargo test -- --ignored`.
+The addon is written to `target\release\gw2rpc_nexus.dll`. The tests are part of the core and also run on other systems. Those that use the real APIs are skipped, unless you run `cargo test -- --ignored`.
 
 You can check the code on Linux with `cargo clippy --target x86_64-pc-windows-gnu` and MinGW. Do not publish a `.dll` built that way, as it needs further files that players do not have.
 
@@ -316,9 +318,9 @@ You can check the code on Linux with `cargo clippy --target x86_64-pc-windows-gn
 <summary><b>Nexus addon: releasing</b></summary>
 <br>
 
-GitHub Actions builds and tests every change to the addon and attaches the `.dll` to each run. To publish a release:
+GitHub Actions builds and tests every change to the addon or the core and attaches the `.dll` to each run. To publish a release:
 
-1. Set the new version in `Cargo.toml` and run `cargo check`, which updates `Cargo.lock`.
+1. Set the new version in `nexus/Cargo.toml` and run `cargo check`, which updates `Cargo.lock`.
 2. Commit and push, then push a tag with the same version:
 
    ```
@@ -330,7 +332,7 @@ This creates the release `v0.1.0` in [GW2RPC-Nexus](https://github.com/Maselkov/
 
 The workflow needs the secret `NEXUS_RELEASE_TOKEN` in this repository: a [fine-grained token](https://github.com/settings/personal-access-tokens/new) that has access to only `GW2RPC-Nexus`, with read and write permission for *Contents*. Replace it before it expires.
 
-The addon contains the module's `Data\registry.json` as a fallback. The bindings for Nexus, [nexus-rs](https://github.com/Zerthox/nexus-rs), are pinned to a commit in `Cargo.toml`. A new version of them may be needed when Nexus changes its addon API or ImGui.
+The addon contains the module's `Data\registry.json` as a fallback. The bindings for Nexus, [nexus-rs](https://github.com/Zerthox/nexus-rs), are pinned to a commit in `nexus/Cargo.toml`. A new version of them may be needed when Nexus changes its addon API or ImGui.
 
 </details>
 

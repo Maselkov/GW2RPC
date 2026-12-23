@@ -1,4 +1,4 @@
-//! Translates the presence. The standalone client's translations are the single source of truth.
+//! Translates the presence. All versions of GW2RPC share the same files.
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -31,6 +31,18 @@ impl Language {
             Self::Spanish => "Spanish",
             Self::French => "French",
             Self::Portuguese => "Portuguese",
+        }
+    }
+
+    /// Finds a language by its code, such as "de" or "pt-BR".
+    pub fn from_code(code: &str) -> Option<Self> {
+        match code.trim().to_ascii_lowercase().as_str() {
+            "en" => Some(Self::English),
+            "de" => Some(Self::German),
+            "es" => Some(Self::Spanish),
+            "fr" => Some(Self::French),
+            "pt-br" => Some(Self::Portuguese),
+            _ => None,
         }
     }
 

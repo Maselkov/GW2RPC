@@ -1,3 +1,0 @@
-# Links the C runtimes into the DLL, so that players need nothing but this one file.
-[target.x86_64-pc-windows-msvc]
-rustflags = ["-C", "target-feature=+crt-static"]

@@ -27,7 +27,7 @@ pub struct Registry {
 }
 
 impl Registry {
-    /// Loads the live registry, falling back to the copy inside the addon.
+    /// Loads the live registry, falling back to the copy inside the program.
     pub fn load(http: &dyn Http) -> Self {
         Self::load_live(http).unwrap_or_else(|e| {
             log::warn!("Could not load the GW2RPC registry, using the bundled copy: {e}");

@@ -1,4 +1,4 @@
-//! Web requests that can be stopped when the addon is unloaded.
+//! Web requests that can be interrupted, for example when the addon is unloaded.
 
 use crate::transport::TcpConnector;
 use std::{fmt, time::Duration};
@@ -53,12 +53,12 @@ pub trait Http {
 pub struct HttpClient(Agent);
 
 impl HttpClient {
-    pub fn new() -> Self {
+    pub fn new(user_agent: &str) -> Self {
         let config = Agent::config_builder()
             .proxy(None) // not supported by the connector
             .timeout_global(Some(TIMEOUT))
             .timeout_connect(Some(CONNECT_TIMEOUT))
-            .user_agent(concat!("GW2RPC-Nexus/", env!("CARGO_PKG_VERSION")))
+            .user_agent(user_agent)
             .build();
 
         Self(Agent::with_parts(
@@ -155,17 +155,23 @@ mod tests {
     fn sends_the_api_key() {
         let (url, server) = serve_once("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi");
 
-        assert_eq!(HttpClient::new().get(&url, Some("KEY")), Ok("hi".into()));
+        assert_eq!(
+            HttpClient::new("GW2RPC-Test").get(&url, Some("KEY")),
+            Ok("hi".into())
+        );
         let request = server.join().unwrap().to_lowercase();
         assert!(request.contains("authorization: bearer key"));
-        assert!(request.contains("user-agent: gw2rpc-nexus/"));
+        assert!(request.contains("user-agent: gw2rpc-test"));
     }
 
     #[test]
     fn posts_json() {
         let (url, server) = serve_once("HTTP/1.1 204 No Content\r\n\r\n");
 
-        assert_eq!(HttpClient::new().post_json(&url, r#"{"a":1}"#), Ok(()));
+        assert_eq!(
+            HttpClient::new("GW2RPC-Test").post_json(&url, r#"{"a":1}"#),
+            Ok(())
+        );
         let request = server.join().unwrap();
         assert!(request.contains("application/json"));
         assert!(request.ends_with(r#"{"a":1}"#));
@@ -176,7 +182,7 @@ mod tests {
         let (url, server) = serve_once("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n");
 
         assert_eq!(
-            HttpClient::new().get(&url, None),
+            HttpClient::new("GW2RPC-Test").get(&url, None),
             Err(HttpError::Status(404))
         );
         server.join().unwrap();
@@ -187,7 +193,7 @@ mod tests {
         for scheme in ["http", "https"] {
             let listener = TcpListener::bind("127.0.0.1:0").unwrap();
             let url = format!("{scheme}://{}/", listener.local_addr().unwrap());
-            let client = HttpClient::new();
+            let client = HttpClient::new("GW2RPC-Test");
 
             let request = thread::spawn({
                 let (client, url) = (client.clone(), url.clone());
@@ -222,7 +228,7 @@ mod tests {
             }
         });
 
-        let client = HttpClient::new();
+        let client = HttpClient::new("GW2RPC-Test");
         assert_eq!(client.get(&url, None), Ok("hi".into()));
         assert_eq!(client.get(&url, None), Ok("hi".into()));
         server.join().unwrap();
@@ -232,7 +238,7 @@ mod tests {
     #[test]
     #[ignore = "needs the internet"]
     fn live_apis_are_understood() {
-        let http = HttpClient::new();
+        let http = HttpClient::new("GW2RPC-Test");
 
         crate::registry::Registry::load_live(&http).unwrap();
 

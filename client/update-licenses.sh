@@ -18,7 +18,8 @@ while waiting:
     if current not in used:
         used.add(current)
         waiting += [dep["pkg"] for dep in nodes[current]["deps"] if any(kind["kind"] is None for kind in dep["dep_kinds"])]
-used.discard(data["resolve"]["root"])
+# The parts of GW2RPC itself have no source.
+used = {id for id in used if packages[id]["source"]}
 
 texts = {}
 for package in sorted((packages[id] for id in used), key=lambda package: package["name"]):

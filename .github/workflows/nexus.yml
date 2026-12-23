@@ -1,6 +1,6 @@
 name: Nexus addon
 
-# Builds and tests the addon on every change to it. Pushing a tag such as
+# Builds and tests the addon on every change to it or the shared core. Pushing a tag such as
 # "nexus-v0.1.0" also publishes the .dll file as release "v0.1.0" of GW2RPC-Nexus,
 # where Nexus looks for updates.
 on:
@@ -9,14 +9,20 @@ on:
     tags: ["nexus-v*"]
     paths:
       - "nexus/**"
+      - "core/**"
       - "locales/**"
       - "blishhud/GW2RPC.BlishHud/Data/registry.json"
+      - "Cargo.*"
+      - ".cargo/**"
       - ".github/workflows/nexus.yml"
   pull_request:
     paths:
       - "nexus/**"
+      - "core/**"
       - "locales/**"
       - "blishhud/GW2RPC.BlishHud/Data/registry.json"
+      - "Cargo.*"
+      - ".cargo/**"
       - ".github/workflows/nexus.yml"
   workflow_dispatch:
 
@@ -35,34 +41,31 @@ jobs:
     name: Build and test
     runs-on: windows-latest
     timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: nexus
     steps:
       - uses: actions/checkout@v7
 
       - name: Check the code
         run: |
-          cargo fmt --check
+          cargo fmt --check -p gw2rpc_nexus -p gw2rpc-core
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cargo clippy --locked --all-targets -- -D warnings
+          cargo clippy --locked -p gw2rpc_nexus -p gw2rpc-core --all-targets -- -D warnings
 
       - name: Test
-        run: cargo test --locked
+        run: cargo test --locked -p gw2rpc_nexus -p gw2rpc-core
 
       # An outage of the Guild Wars 2 API or gw2rpc.info must not block a build.
       - name: Test against the live APIs
         continue-on-error: true
-        run: cargo test --locked -- --ignored
+        run: cargo test --locked -p gw2rpc-core -- --ignored
 
       - name: Build
-        run: cargo build --locked --release
+        run: cargo build --locked --release -p gw2rpc_nexus
 
       - uses: actions/upload-artifact@v7
         with:
           name: gw2rpc_nexus
           path: |
-            nexus/target/release/gw2rpc_nexus.dll
+            target/release/gw2rpc_nexus.dll
             nexus/Cargo.toml
           if-no-files-found: error
 
@@ -86,7 +89,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           version="${TAG#nexus-v}"
-          cargo_version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          cargo_version="$(sed -n 's/^version = "\(.*\)"/\1/p' nexus/Cargo.toml | head -n 1)"
 
           if [ "$version" != "$cargo_version" ]; then
             echo "::error::The tag is for version $version, but Cargo.toml says $cargo_version."
