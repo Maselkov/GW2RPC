@@ -106,9 +106,9 @@ Both versions have the same options. In the standalone client they are in `confi
 | Also show it in WvW | On | `DisableInWvW` ¹ | Turn off to keep your position in WvW private. The map is still shown. |
 | Show chat code button | On | `HidePoiButton` ¹ ² | Lets others copy the chat code |
 | **Live map** | | **`[LiveMap]`** | |
-| Share my position on the live map | **Off** | `SharePosition` | See [Live map](#live-map) |
+| Share my in-game position on the live map | **Off** | `SharePosition` | See [Live map](#live-map) |
 | Include my character name | **Off** | `ShareName` | Lets everyone search for you there |
-| Hotkey to stop sharing | None | – | Turns off sharing your position. It never turns it on |
+| Hotkey to stop sharing | None | – | Turns off sharing your in-game position. It never turns it on |
 | **Raid announcer** | | **`[Webhooks]`** | |
 | Announce when I tag up | On | `AnnounceRaid` | Does nothing until you add a webhook |
 | Also announce in WvW | On | `DisableInWvW` ¹ | Turn off to only announce outside of WvW |
@@ -141,7 +141,7 @@ DisableCompletely = False
 HidePoiButton = False           ; Don't show the copy and paste button for the PoI if True
 
 [LiveMap]
-SharePosition = False           ; Show your position on gw2rpc.info/map if True
+SharePosition = False           ; Show your in-game position on gw2rpc.info/map if True
 ShareName = False               ; Also show your character name there if True
 
 [Webhooks]
@@ -171,13 +171,13 @@ Keep the URL to yourself: anyone who has it can post to your channel.
 
 ## Live map
 
-On [gw2rpc.info/map](https://gw2rpc.info/map) you can see where other players are exploring Tyria, and appear there yourself. **This is off by default. As long as you do not turn it on, GW2RPC sends nothing to the map.**
+On [gw2rpc.info/map](https://gw2rpc.info/map) you can see where other players are exploring Tyria, and appear there yourself. It is about the position of your character in the game, never about where you really are. **This is off by default. As long as you do not turn it on, GW2RPC sends nothing to the map.**
 
-Turn on **Share my position on the live map** in Blish HUD, or click **Share position on gw2rpc.info/map** in the tray menu of the standalone client.
+Turn on **Share my in-game position on the live map** in Blish HUD, or click **Share in-game position on gw2rpc.info/map** in the tray menu of the standalone client.
 
 **What others can see then**
 
-- Your position, about a minute late and rounded to about 30 metres
+- The position of your character in the game, about a minute late and rounded to about 30 metres in the game world
 - Your specialization, your mount and whether you are a commander
 - Your character name, only if you turn that on as well
 

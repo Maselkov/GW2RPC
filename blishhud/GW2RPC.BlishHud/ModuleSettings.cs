@@ -41,12 +41,12 @@ public sealed class ModuleSettings {
         _showPointOfInterestButton = Define(poi, "showButton", true, "Show chat code button",          "Adds a button that lets others copy the chat code.");
 
         var liveMap = settings.AddSubCollection("liveMap", true, () => "Live map");
-        _sharesPosition = Define(liveMap, "sharePosition", false, "Share my position on the live map",
-                                 "Off by default. If you turn this on, everyone can see you on gw2rpc.info/map: your position about a minute late, your specialization, your mount and whether you are a commander. "
+        _sharesPosition = Define(liveMap, "sharePosition", false, "Share my in-game position on the live map",
+                                 "Off by default. If you turn this on, everyone can see your character on gw2rpc.info/map: its position in the game about a minute late, your specialization, your mount and whether you are a commander. "
                                + "You stay anonymous unless you also turn on the next setting. Nothing is sent from WvW, PvP or instances. If you turn it off, you disappear at once.");
         _sharesName = Define(liveMap, "shareName", false, "Include my character name",
-                             "Off by default. Shows the name of your character next to your position, so that everyone can search for you. Only works together with the setting above.");
-        _stopSharing = Define(liveMap, "stopSharing", new KeyBinding(), "Hotkey to stop sharing", "Turns off sharing your position. It never turns it on.");
+                             "Off by default. Shows the name of your character next to its position, so that everyone can search for you. Only works together with the setting above.");
+        _stopSharing = Define(liveMap, "stopSharing", new KeyBinding(), "Hotkey to stop sharing", "Turns off sharing your in-game position. It never turns it on.");
 
         var raids = settings.AddSubCollection("raidAnnouncer", true, () => "Raid announcer");
         _announceRaids = Define(raids, "announce",      true, "Announce when I tag up", "Posts to the webhooks below when you become commander. Does nothing without a webhook.");

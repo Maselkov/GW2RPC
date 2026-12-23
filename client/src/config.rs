@@ -1,0 +1,226 @@
+//! Reads and changes `config.ini`. Comments and unknown entries are kept when it is changed.
+
+use std::path::{Path, PathBuf};
+
+const DEFAULT: &str = include_str!("../../config.ini");
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Config {
+    pub api_keys: Vec<String>,
+    pub close_with_game: bool,
+    pub show_guild_tag: bool,
+    pub show_commander_tag: bool,
+    pub show_mount: bool,
+    pub language: String,
+    pub debug: bool,
+    pub show_poi: bool,
+    pub show_poi_in_wvw: bool,
+    pub show_poi_button: bool,
+    pub webhooks: Vec<String>,
+    pub announce_raids: bool,
+    pub announce_in_wvw: bool,
+    pub share_position: bool,
+    pub share_name: bool,
+}
+
+/// An option that can be changed in the tray menu.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Switch {
+    AnnounceRaids,
+    SharePosition,
+    ShareName,
+}
+
+impl Switch {
+    fn location(self) -> (&'static str, &'static str) {
+        match self {
+            Switch::AnnounceRaids => ("Webhooks", "AnnounceRaid"),
+            Switch::SharePosition => ("LiveMap", "SharePosition"),
+            Switch::ShareName => ("LiveMap", "ShareName"),
+        }
+    }
+}
+
+impl Config {
+    pub fn parse(text: &str) -> Self {
+        let get = |section, key| find(text, section, key).unwrap_or_default();
+        let is_on = |section, key, default| parse_bool(&get(section, key)).unwrap_or(default);
+        let list = |section, key| -> Vec<String> {
+            get(section, key).split(',').map(str::trim).filter(|item| !item.is_empty()).map(str::to_owned).collect()
+        };
+
+        Self {
+            api_keys: list("API", "APIKey"),
+            close_with_game: is_on("Settings", "CloseWithGw2", false),
+            show_guild_tag: is_on("Settings", "DisplayGuildTag", true),
+            show_commander_tag: !is_on("Settings", "HideCommanderTag", false),
+            show_mount: !is_on("Settings", "HideMounts", false),
+            language: get("Settings", "Lang"),
+            debug: get("Settings", "LogLevel").eq_ignore_ascii_case("debug"),
+            show_poi: !is_on("PointsOfInterest", "DisableCompletely", false),
+            show_poi_in_wvw: !is_on("PointsOfInterest", "DisableInWvW", false),
+            show_poi_button: !is_on("PointsOfInterest", "HidePoiButton", false),
+            webhooks: list("Webhooks", "WebHook").into_iter().filter(|url| url.starts_with("https://")).collect(),
+            announce_raids: is_on("Webhooks", "AnnounceRaid", true),
+            announce_in_wvw: !is_on("Webhooks", "DisableInWvW", false),
+            // Both must stay off unless the player turns them on.
+            share_position: is_on("LiveMap", "SharePosition", false),
+            share_name: is_on("LiveMap", "ShareName", false),
+        }
+    }
+
+    pub fn is_on(&self, switch: Switch) -> bool {
+        match switch {
+            Switch::AnnounceRaids => self.announce_raids,
+            Switch::SharePosition => self.share_position,
+            Switch::ShareName => self.share_name,
+        }
+    }
+}
+
+pub struct ConfigFile {
+    path: PathBuf,
+}
+
+impl ConfigFile {
+    pub fn new(path: impl AsRef<Path>) -> Self {
+        Self { path: path.as_ref().to_owned() }
+    }
+
+    /// Creates the file with the default options if there is none.
+    pub fn load(&self) -> Config {
+        match std::fs::read(&self.path) {
+            Ok(bytes) => Config::parse(&String::from_utf8_lossy(&bytes)),
+            Err(_) => {
+                if let Err(error) = std::fs::write(&self.path, DEFAULT) {
+                    crate::log!("Could not create {}: {error}", self.path.display());
+                }
+                Config::parse(DEFAULT)
+            }
+        }
+    }
+
+    pub fn set(&self, switch: Switch, value: bool) -> std::io::Result<()> {
+        let (section, key) = switch.location();
+        let text = String::from_utf8_lossy(&std::fs::read(&self.path)?).into_owned();
+        std::fs::write(&self.path, replace(&text, section, key, if value { "True" } else { "False" }))
+    }
+}
+
+fn section_of(line: &str) -> Option<&str> {
+    line.trim().strip_prefix('[')?.split(']').next()
+}
+
+/// Splits an entry into key and value. Keys are not case-sensitive.
+fn entry_of(line: &str) -> Option<(&str, &str)> {
+    let line = line.trim().trim_start_matches('\u{feff}');
+    if line.starts_with(['#', ';', '[']) {
+        return None;
+    }
+    let (key, value) = line.split_once(['=', ':'])?;
+    // Something like "; explanation" after a value is a comment, as in the readme.
+    let value = value.split(" ;").next().unwrap_or(value).split("\t;").next().unwrap_or(value);
+    Some((key.trim(), value.trim()))
+}
+
+fn find(text: &str, section: &str, key: &str) -> Option<String> {
+    let mut current = "";
+    for line in text.lines() {
+        if let Some(name) = section_of(line) {
+            current = name;
+        } else if let Some((name, value)) = entry_of(line)
+            && current.eq_ignore_ascii_case(section)
+            && name.eq_ignore_ascii_case(key)
+        {
+            return Some(value.to_owned());
+        }
+    }
+    None
+}
+
+fn replace(text: &str, section: &str, key: &str, value: &str) -> String {
+    let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    let mut current = String::new();
+    let mut end_of_section = None;
+
+    for (index, line) in lines.iter_mut().enumerate() {
+        if let Some(name) = section_of(line) {
+            current = name.to_owned();
+        }
+        if !current.eq_ignore_ascii_case(section) {
+            continue;
+        }
+        if entry_of(line).is_some_and(|(name, _)| name.eq_ignore_ascii_case(key)) {
+            *line = format!("{key} = {value}");
+            return lines.join(newline) + newline;
+        }
+        if !line.trim().is_empty() {
+            end_of_section = Some(index + 1);
+        }
+    }
+
+    match end_of_section {
+        Some(index) => lines.insert(index, format!("{key} = {value}")),
+        None => lines.extend([String::new(), format!("[{section}]"), format!("{key} = {value}")]),
+    }
+    lines.join(newline) + newline
+}
+
+fn parse_bool(value: &str) -> Option<bool> {
+    match value.to_ascii_lowercase().as_str() {
+        "true" | "yes" | "on" | "1" => Some(true),
+        "false" | "no" | "off" | "0" => Some(false),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults_share_nothing() {
+        for text in ["", DEFAULT, "[LiveMap]\nSharePosition = maybe\nShareName ="] {
+            let config = Config::parse(text);
+            assert!(!config.share_position && !config.share_name);
+        }
+        let config = Config::parse(DEFAULT);
+        assert!(config.show_guild_tag && config.show_mount && config.show_poi && config.show_poi_button);
+        assert!(config.api_keys.is_empty() && config.webhooks.is_empty());
+    }
+
+    #[test]
+    fn reads_files_of_the_old_client() {
+        let config = Config::parse(
+            "[API]\r\napikey = AAA, BBB\r\n\r\n[Settings]\r\nclosewithgw2 = True\r\nhidemounts = True\r\nlang = de\r\n\
+             [Webhooks]\r\nwebhook = https://discord.com/api/webhooks/1/a,http://insecure\r\nannounceraid = False\r\n",
+        );
+        assert_eq!(config.api_keys, ["AAA", "BBB"]);
+        assert_eq!(config.webhooks, ["https://discord.com/api/webhooks/1/a"]);
+        assert!(config.close_with_game && !config.show_mount && !config.announce_raids);
+        assert_eq!(config.language, "de");
+    }
+
+    #[test]
+    fn ignores_explanations_after_a_value() {
+        assert!(Config::parse("[Settings]\nCloseWithGw2 = True    ; Exit with the game").close_with_game);
+    }
+
+    #[test]
+    fn changes_only_one_entry() {
+        let text = "; mine\r\n[API]\r\nAPIKey = AAA\r\n\r\n[LiveMap]\r\nshareposition = False\r\nShareName = False\r\n";
+        let changed = replace(text, "LiveMap", "SharePosition", "True");
+        assert_eq!(changed, text.replace("shareposition = False", "SharePosition = True"));
+        assert!(Config::parse(&changed).share_position && !Config::parse(&changed).share_name);
+    }
+
+    #[test]
+    fn adds_missing_entries_and_sections() {
+        let changed = replace("[API]\nAPIKey = A\n", "LiveMap", "SharePosition", "True");
+        assert!(Config::parse(&changed).share_position);
+        let changed = replace("[LiveMap]\nShareName = True\n\n[API]\nAPIKey = A\n", "LiveMap", "SharePosition", "True");
+        let config = Config::parse(&changed);
+        assert!(config.share_position && config.share_name && config.api_keys == ["A"]);
+    }
+}
