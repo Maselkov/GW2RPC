@@ -102,8 +102,9 @@ impl MapService {
 
         match fetch::<ApiContinentMap>(http, &path, None) {
             Ok(on_continent) => (on_continent.into_points_of_interest(), true),
-            // Many instances are not part of a continent.
-            Err(HttpError::Status(404)) => (Vec::new(), true),
+            // Many instances are not part of a continent. For some, the API does not even accept
+            // the region or floor that it gave itself.
+            Err(HttpError::Status(400 | 404)) => (Vec::new(), true),
             Err(e) => {
                 log::warn!(
                     "Could not load the points of interest of map {}: {e}",
@@ -329,11 +330,22 @@ mod tests {
             maps.get(&http, 15, "en", now + seconds(30)).name,
             "Queensdale"
         );
+    }
 
-        // The missing floor means that there are no points of interest, so this is final.
-        let count = http.request_count();
-        maps.get(&http, 15, "en", now + seconds(100));
-        assert_eq!(http.request_count(), count);
+    #[test]
+    fn instances_have_no_points_of_interest() {
+        for (error, requests) in [(404, 2), (400, 2), (503, 4)] {
+            let http = FakeHttp::default();
+            http.respond(MAP, Ok(MAP_JSON));
+            http.respond(FLOOR, Err(HttpError::Status(error)));
+
+            let (mut maps, now) = (MapService::default(), Instant::now());
+            assert_eq!(maps.get(&http, 15, "en", now).name, "Queensdale");
+
+            // Only an outage is worth another try.
+            maps.get(&http, 15, "en", now + seconds(100));
+            assert_eq!(http.request_count(), requests, "{error}");
+        }
     }
 
     #[test]
