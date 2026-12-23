@@ -1,3 +1,0 @@
-requests
-infi.systray
-psutil

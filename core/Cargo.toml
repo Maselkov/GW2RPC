@@ -1,0 +1,20 @@
+[package]
+name = "gw2rpc-core"
+version = "0.1.0"
+description = "What the standalone client and the Nexus addon of GW2RPC have in common"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+getrandom = "0.3"
+jiff = { version = "0.2", default-features = false, features = ["std"] }
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ureq = "3.6"
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_System_IO", "Win32_System_Pipes"] }

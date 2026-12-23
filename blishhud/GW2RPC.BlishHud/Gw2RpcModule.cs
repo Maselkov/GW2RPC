@@ -3,6 +3,7 @@ using System.ComponentModel.Composition;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Blish_HUD;
+using Blish_HUD.Controls;
 using Blish_HUD.Modules;
 using Blish_HUD.Settings;
 using Gw2Rpc.BlishHud.Data;
@@ -31,6 +32,11 @@ public sealed class Gw2RpcModule : Module {
 
     protected override void DefineSettings(SettingCollection settings) => _settings = new ModuleSettings(settings);
 
+    protected override void Initialize() {
+        _settings.StoppedSharing += OnStoppedSharing;
+        _settings.EnableHotkey();
+    }
+
     protected override async Task LoadAsync() {
         _http.DefaultRequestHeaders.UserAgent.ParseAdd($"GW2RPC-BlishHUD/{GetType().Assembly.GetName().Version.ToString(3)}");
 
@@ -51,14 +57,16 @@ public sealed class Gw2RpcModule : Module {
             var request = CaptureRequest();
             _update = Task.Run(() => updater.UpdateAsync(request));
         } else {
-            _update = Task.Run(updater.Hide);
+            _update = Task.Run(updater.HideAsync);
         }
     }
 
     private UpdateRequest CaptureRequest() => new(CaptureGame(),
                                                   _settings.Presence,
                                                   _settings.Announcer,
-                                                  Localizer.For(_settings.Language, GameService.Overlay.UserLocale.Value));
+                                                  Localizer.For(_settings.Language, GameService.Overlay.UserLocale.Value),
+                                                  _settings.SharesPosition,
+                                                  _settings.SharesName);
 
     private static GameSnapshot? CaptureGame() {
         var mumble    = GameService.Gw2Mumble;
@@ -81,7 +89,13 @@ public sealed class Gw2RpcModule : Module {
                                 new Position(position.X, position.Z, position.Y));
     }
 
+    private static void OnStoppedSharing(object sender, EventArgs e) =>
+        ScreenNotification.ShowNotification("You are no longer on the live map");
+
     protected override void Unload() {
+        _settings.DisableHotkey();
+        _settings.StoppedSharing -= OnStoppedSharing;
+
         _updater?.Dispose();
         _updater = null;
         _http.Dispose();
