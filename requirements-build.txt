@@ -1,4 +1,0 @@
--r requirements.txt
-pyinstaller==6.22.3
-# infi.systray still needs pkg_resources, which newer versions no longer contain
-setuptools<81

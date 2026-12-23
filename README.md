@@ -33,7 +33,7 @@ Your character, your map, the boss you are fighting: always up to date.</p>
 
 - 🧙 **Character:** name, race, profession or elite specialization, and guild tag
 - 🗺️ **Map:** with its own artwork, your mount, and how long you have been there
-- 📍 **Closest point of interest:** shown when hovering over the map image
+- 📍 **Closest point of interest:** shown when hovering over the map image, with a button that lets friends copy its chat code
 - 🐉 **Bosses:** the raid or fractal boss you are fighting, with its own artwork and timer
 - 🔷 **Commander tag:** when you are leading a squad
 - ⚔️ **Combat:** when you are in a fight
@@ -59,7 +59,6 @@ GW2RPC comes in two versions that show the same status. Use **one of them**, not
 | **Settings** | `config.ini` | in Blish HUD, applied right away |
 | **API keys** | `config.ini` | managed by Blish HUD |
 | **Several games at once** | follows the game you are using | follows the game Blish HUD is attached to |
-| **Chat code button** | – | lets friends copy the closest point of interest |
 
 ## Installation
 
@@ -104,7 +103,7 @@ Both versions have the same options. In the standalone client they are in `confi
 | **Points of interest** | | **`[PointsOfInterest]`** | |
 | Show closest point of interest | On | `DisableCompletely` ¹ | Shows roughly where you are on the map |
 | Also show it in WvW | On | `DisableInWvW` ¹ | Turn off to keep your position in WvW private. The map is still shown. |
-| Show chat code button | On | `HidePoiButton` ¹ ² | Lets others copy the chat code |
+| Show chat code button | On | `HidePoiButton` ¹ | Lets others copy the chat code |
 | **Live map** | | **`[LiveMap]`** | |
 | Share my in-game position on the live map | **Off** | `SharePosition` | See [Live map](#live-map) |
 | Include my character name | **Off** | `ShareName` | Lets everyone search for you there |
@@ -114,8 +113,7 @@ Both versions have the same options. In the standalone client they are in `confi
 | Also announce in WvW | On | `DisableInWvW` ¹ | Turn off to only announce outside of WvW |
 | Discord webhook URLs | Empty | `WebHook` | Separate several URLs with commas |
 
-¹ Works the other way round in `config.ini`: `True` turns the feature off.<br>
-² Currently has no effect in the standalone client, which does not show the button.
+¹ Works the other way round in `config.ini`: `True` turns the feature off.
 
 If you switch to the module, your `config.ini` is not imported. `APIKey`, `CloseWithGw2` and `LogLevel` have no counterpart there, because Blish HUD takes care of them.
 
@@ -133,7 +131,7 @@ DisplayGuildTag = True
 HideCommanderTag = False        ; Don't show the active commander tag if True
 HideMounts = False              ; Don't show the mount if True
 Lang = en                       ; One of en, es, fr, de, pt-br
-LogLevel = info                 ; One of debug, info, warning, critical
+LogLevel = info                 ; Use debug to see more in gw2rpc.log
 
 [PointsOfInterest]
 DisableInWvW = False
@@ -150,7 +148,7 @@ AnnounceRaid = True
 DisableInWvW = False
 ```
 
-The comments are only for explanation. Leave them out of your own file.
+Restart GW2RPC after changing the file.
 
 </details>
 
@@ -194,16 +192,16 @@ When you turn it off, enter one of these places or close the game, you are remov
 Check that the Discord desktop app is running and that activity sharing is turned on in Discord's settings. After a restart of Discord, it can take about a minute until your status is back.
 
 **My guild tag is missing.**
-Your API key needs the `account` and `characters` permissions, and for the standalone client also `builds`. In Blish HUD, also allow the permissions on the module's page. The tag is that of the guild you represent. After changing guilds, it can take 20 minutes or longer to update.
+Your API key needs the `account` and `characters` permissions. In Blish HUD, also allow the permissions on the module's page. The tag is that of the guild you represent. After changing guilds, it can take 20 minutes or longer to update.
 
 **A boss is not recognized, or something else is wrong.**
 Tell us on our [Discord server](https://discord.gg/SSqkNrM) or [open an issue](https://github.com/Maselkov/GW2RPC/issues). A log file helps us find the cause: `gw2rpc.log` in the standalone client's folder, or the newest file in `Documents\Guild Wars 2\addons\blishhud\logs`.
 
 ## Development
 
-The standalone client is written in Python (`gw2rpc`), the Blish HUD module in C# (`blishhud`). Both share the same Discord application, the translations in `locales`, and the registry of maps and bosses on gw2rpc.info.
+The standalone client is written in Rust (`client`), the Blish HUD module in C# (`blishhud`). Both share the same Discord application, the translations in `locales`, and the registry of maps and bosses on gw2rpc.info.
 
-**Standalone client:** see [how to build and release it](BUILD.md).
+**Standalone client:** see [its readme](client/README.md).
 
 <details>
 <summary><b>Blish HUD module: building</b></summary>
