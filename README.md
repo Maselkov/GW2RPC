@@ -1,104 +1,238 @@
-<p align="center"><img alt="Guild Wars 2 RPC" src="https://gw2rpc.info/static/img/logo.png" height="76"></p></img>
+<p align="center"><img alt="GW2RPC logo" src="https://gw2rpc.info/static/img/logo.png" height="96"></p>
 
 <h1 align="center">Guild Wars 2 RPC</h1>
-<p align="center">A Discord Rich Presence addon for Guild Wars 2.</p> 
 
-<p align="center" style="margin-bottom: 0px !important;">
-  <img width="220" src="https://gw2rpc.info/static/img/showcases/n1tr0_1.png" alt="RPC status example" align="center">
+<p align="center">Show your friends on Discord what you are up to in Guild Wars 2.<br>
+Your character, your map, the boss you are fighting: always up to date.</p>
+
+<p align="center">
+  <a href="https://github.com/Maselkov/GW2RPC/releases"><b>Download</b></a> ・
+  <a href="#installation"><b>Installation</b></a> ・
+  <a href="#settings"><b>Settings</b></a> ・
+  <a href="https://discord.gg/SSqkNrM"><b>Support</b></a> ・
+  <a href="https://gw2rpc.info"><b>Website</b></a> ・
+  <a href="https://www.paypal.com/donate/?hosted_button_id=KXMYX49C6MLLN"><b>Donate</b></a>
 </p>
 
-<h3 align="center">
-  <a href="https://gw2rpc.info">Go to website</a>・<a href="https://github.com/Maselkov/GW2RPC/releases">Download Latest</a>・<a href="https://github.com/Maselkov?tab=repositories">Other Projects</a>・<a href="https://www.paypal.com/donate/?hosted_button_id=KXMYX49C6MLLN">Donate</a></h3>
+<table align="center">
+  <tr>
+    <td align="center" valign="top"><img width="220" alt="Discord status of a commander fighting Deimos" src="https://gw2rpc.info/static/img/showcases/n1tr0_1.png"></td>
+    <td align="center" valign="top"><img width="220" alt="Discord status of a player on a raptor in Grothmar Valley" src="https://gw2rpc.info/static/img/showcases/n1tr0_2.png"></td>
+    <td align="center" valign="top"><img width="220" alt="Discord status with a German map name" src="https://gw2rpc.info/static/img/showcases/n1tr0_3.png"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Bosses</b><br>with a timer for each fight</td>
+    <td align="center"><b>Maps and mounts</b><br>with the closest point of interest</td>
+    <td align="center"><b>Your language</b><br>including map names</td>
+  </tr>
+</table>
 
----
-<p align="center">You need to install the <img src="https://api.iconify.design/bi:discord.svg?color=%23f9f9f9" height="12"> <b><a href="https://discord.com/download">Discord Desktop version</b></a> to run GW2RPC.</p>
+## Features
 
-<h2><img src="https://api.iconify.design/ic:baseline-auto-awesome.svg?color=%23ff8cf3" height="20">・Features</h2>
-<details open markdown='1'><summary>Displaying off</summary>
+**On your Discord status**
 
-* current map, as well as closest point of interest
-* current raid, strike or fractal boss
-* character name, race and profession (elite spec)
-* commander icon if player is currently commanding a squad
-* active guild tag (needs API key)
-* time spent on map
+- 🧙 **Character:** name, race, profession or elite specialization, and guild tag
+- 🗺️ **Map:** with its own artwork, your mount, and how long you have been there
+- 📍 **Closest point of interest:** shown when hovering over the map image
+- 🐉 **Bosses:** the raid or fractal boss you are fighting, with its own artwork and timer
+- 🔷 **Commander tag:** when you are leading a squad
+- ⚔️ **Combat:** when you are in a fight
+- 🌍 **Region:** NA or EU
 
-</details>
+**And also**
 
-<details open markdown='1'><summary>Also</summary>
+- 📣 **[Raid announcer](#raid-announcer):** posts to your Discord server when you tag up
+- 💬 **Five languages:** English, German, French, Spanish and Portuguese
+- 🔒 **You decide what is shared:** guild tag, commander tag, mount and closest point of interest can each be turned off
 
-* Automatic update checking
-* Web based registry for maps
-* Configurable settings
-* Supports multiple accounts and multiboxing
-* Automatic raid announcer (<a href="https://gw2rpc.info/#faq">FAQ</a>):
+The guild tag and region need a [Guild Wars 2 API key](https://account.arena.net/applications).
 
-<p align="center" style="margin-bottom: 0px !important;">
-  <img height="128" src="https://gw2rpc.info/static/img/announce_example.png" alt="RPC commander example" align="center">
-</p>
+## Which version is for me?
 
-</details>
+GW2RPC comes in two versions that show the same status. Use **one of them**, not both at once.
 
+| | Standalone client | Blish HUD module |
+|---|---|---|
+| **Best if you** | want nothing but the Discord status | already use [Blish HUD](https://blishhud.com) |
+| **Runs as** | its own program in the system tray | part of Blish HUD |
+| **Settings** | `config.ini` | in Blish HUD, applied right away |
+| **API keys** | `config.ini` | managed by Blish HUD |
+| **Several games at once** | follows the game you are using | follows the game Blish HUD is attached to |
+| **Chat code button** | – | lets friends copy the closest point of interest |
+
+## Installation
+
+Both versions need the [Discord desktop app](https://discord.com/download).
+
+### Standalone client
+
+1. Download and run the [installer](https://github.com/Maselkov/GW2RPC/releases/latest/download/gw2rpc_installer.exe). Alternatively, extract `gw2rpc.zip` from the [latest release](https://github.com/Maselkov/GW2RPC/releases/latest).
+2. Start `gw2rpc.exe`. It runs in your system tray and has to stay open for your status to work.
+3. *Optional:* enter your API key in the `config.ini` in the program's folder.
+
+**Starting it automatically:** `launch_gw2_with_rpc.exe` starts both the game and GW2RPC, so you can use it in place of your normal Guild Wars 2 shortcut. It has to be in `GW2FOLDER\addons\gw2rpc`. You can also add a shortcut to `gw2rpc.exe` to your autorun, so that it starts with Windows.
+
+**Updating:** run the new installer, or replace the files with those from the new `gw2rpc.zip`. To get the newest configuration file, delete your old one. It is created again at the next start.
+
+### Blish HUD module
+
+You need Blish HUD 1.2.0 or newer.
+
+1. Download `GW2RPC.BlishHud.bhm` from the [module releases](https://github.com/Maselkov/GW2RPC/releases?q=blishhud).
+2. Move it to `Documents\Guild Wars 2\addons\blishhud\modules`. Do not unzip it.
+3. Restart Blish HUD, open **Manage Modules** in its settings and select **GW2RPC - Discord Rich Presence**.
+4. *Optional:* allow the `account` and `characters` permissions to show your guild tag and region. This also needs an API key, which you add in Blish HUD's settings.
+5. Click **Enable**. Your status appears on Discord within a few seconds.
+
+> [!IMPORTANT]
+> Close the standalone client and disable the older *Discord Rich Presence* module. Otherwise they compete for your Discord status.
+
+**Updating:** replace the `.bhm` file with the new one and restart Blish HUD.
+
+## Settings
+
+Both versions have the same options. In the standalone client they are in `config.ini`, in Blish HUD on the module's page.
+
+| Blish HUD | Default | `config.ini` | What it does |
+|---|:---:|---|---|
+| **Presence** | | **`[Settings]`** | |
+| Language | Same as Blish HUD | `Lang` | The language of your status |
+| Show guild tag | On | `DisplayGuildTag` | Needs an API key |
+| Show commander tag | On | `HideCommanderTag` ¹ | Shows that you are leading a squad |
+| Show mount | On | `HideMounts` ¹ | Shows which mount you are riding |
+| **Points of interest** | | **`[PointsOfInterest]`** | |
+| Show closest point of interest | On | `DisableCompletely` ¹ | Shows roughly where you are on the map |
+| Also show it in WvW | On | `DisableInWvW` ¹ | Turn off to keep your position in WvW private. The map is still shown. |
+| Show chat code button | On | `HidePoiButton` ¹ ² | Lets others copy the chat code |
+| **Raid announcer** | | **`[Webhooks]`** | |
+| Announce when I tag up | On | `AnnounceRaid` | Does nothing until you add a webhook |
+| Also announce in WvW | On | `DisableInWvW` ¹ | Turn off to only announce outside of WvW |
+| Discord webhook URLs | Empty | `WebHook` | Separate several URLs with commas |
+
+¹ Works the other way round in `config.ini`: `True` turns the feature off.<br>
+² Currently has no effect in the standalone client, which does not show the button.
+
+If you switch to the module, your `config.ini` is not imported. `APIKey`, `CloseWithGw2` and `LogLevel` have no counterpart there, because Blish HUD takes care of them.
+
+<details>
+<summary><b>Example <code>config.ini</code></b></summary>
 <br>
-<h2><img src="https://api.iconify.design/ic:baseline-browser-updated.svg?color=%23ff8cf3" height="20">・ How to install</h2>
 
-1. Use the installer. Start either `gw2rpc.exe` or `launch_gw2_with_rpc.exe`.
-
-or
-
-2. Extract `gw2rpc.zip` and run the `gw2rpc.exe`. It will start in your system tray. It needs to be running in background for Rich Presence to work.
-
-In the config.ini in the program's directory, you can input your API key so that your status can display region (EU/NA) and your current guild tag.
-
-To make starting Rich Presence easier, there is an .exe called `launch_gw2_with_rpc.exe` included in the download. This script launches both GW2 and the RPC addon. For it to work, it needs to be present in `GW2FOLDER\addons\gw2rpc` . You may then replace your normal GW2 shortcut with it for ease of launching.
-
-You can also put a shortcut to `gw2rpc.exe` into your autorun so that it runs automatically on Windows boot.
-
-<br>
-<h2><img src="https://api.iconify.design/ic:baseline-update.svg?color=%23ff8cf3" height="20">・ How to update</h2>
-
-1. Run the new installer again. 
-
-or
-
-
-2. If a new version is released, simply replace the updated files. To get the newest configuration file, you might also delete the old one and let it be recreated on the first start of `gw2rpc.exe` for you.
-
-<br>
-<h2><img src="https://api.iconify.design/eos-icons:configuration-file.svg?color=%23ff8cf3" height="20">・Configuration file</h2>
-
-See below for the example configuration file
-```md
-
+```ini
 [API]
-APIkey =                        ; ABCDE-FFFF-12345-....
+APIKey =                        ; ABCDE-FFFF-12345-.... Separate several keys with commas
 
 [Settings]
-CloseWithGW2 = False            ; Exit gw2rpc if GW2 exits
-DisplayGuildTag = True          
-HideCommanderTag = False        ; Dont show active comm tag if True
-Lang = en                       ; Localization, one of en, es, fr, de, pt-br
+CloseWithGw2 = False            ; Exit gw2rpc if GW2 exits
+DisplayGuildTag = True
+HideCommanderTag = False        ; Don't show the active commander tag if True
+HideMounts = False              ; Don't show the mount if True
+Lang = en                       ; One of en, es, fr, de, pt-br
 LogLevel = info                 ; One of debug, info, warning, critical
 
 [PointsOfInterest]
 DisableInWvW = False
 DisableCompletely = False
-HidePoiButton = False           ; Dont show the copy paste button for PoI if true
+HidePoiButton = False           ; Don't show the copy and paste button for the PoI if True
 
 [Webhooks]
-webhook = https://discord.com/api/webhooks/887....b3bfdyCiz7y
+WebHook = https://discord.com/api/webhooks/887....b3bfdyCiz7y
 AnnounceRaid = True
 DisableInWvW = False
 ```
+
+The comments are only for explanation. Leave them out of your own file.
+
+</details>
+
+## Raid announcer
+
+<img align="right" width="380" alt="Discord message: Nèevo tagged up in Seitung Province" src="https://gw2rpc.info/static/img/announce_example.png">
+
+Let your guild know when you start a squad. Each time you tag up, GW2RPC posts your map, the closest point of interest and the command to join you.
+
+1. Create a [Discord webhook](https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks) for your channel.
+2. Paste its URL into **Discord webhook URLs** in Blish HUD, or after `WebHook =` in `config.ini`.
+
+To pause it, turn off **Announce when I tag up** in Blish HUD, or right-click the tray icon of the standalone client and click **Announce raids**.
+
+Keep the URL to yourself: anyone who has it can post to your channel.
+
+<br clear="right">
+
+## Questions
+
+**My status does not show up.**
+Check that the Discord desktop app is running and that activity sharing is turned on in Discord's settings. After a restart of Discord, it can take about a minute until your status is back.
+
+**My guild tag is missing.**
+Your API key needs the `account` and `characters` permissions, and for the standalone client also `builds`. In Blish HUD, also allow the permissions on the module's page. The tag is that of the guild you represent. After changing guilds, it can take 20 minutes or longer to update.
+
+**A boss is not recognized, or something else is wrong.**
+Tell us on our [Discord server](https://discord.gg/SSqkNrM) or [open an issue](https://github.com/Maselkov/GW2RPC/issues). A log file helps us find the cause: `gw2rpc.log` in the standalone client's folder, or the newest file in `Documents\Guild Wars 2\addons\blishhud\logs`.
+
+## Development
+
+The standalone client is written in Python (`gw2rpc`), the Blish HUD module in C# (`blishhud`). Both share the same Discord application, the translations in `locales`, and the registry of maps and bosses on gw2rpc.info.
+
+**Standalone client:** see the [build instructions](BUILD.md).
+
+<details>
+<summary><b>Blish HUD module: building</b></summary>
 <br>
 
-<h2><img src="https://api.iconify.design/ic:baseline-build.svg?color=%23ff8cf3" height="20">・Build and development Instructions</h2>
-See <a href="BUILD.md">build section for instructions</a>
+You need the .NET SDK 8 or newer. Run in the `blishhud` folder:
 
+```
+dotnet build GW2RPC.BlishHud -c Release
+dotnet test GW2RPC.BlishHud.Tests -c Release
+```
+
+The module is written to `GW2RPC.BlishHud\bin\Release\net472\GW2RPC.BlishHud.bhm`. You can ignore the warning about a missing `ref` folder. Tests in the category `Live` use the real APIs; skip them with `--filter Category!=Live`.
+
+</details>
+
+<details>
+<summary><b>Blish HUD module: releasing</b></summary>
 <br>
-<h2><img src="https://api.iconify.design/bx:donate-heart.svg?color=%23ff8cf3" height="20">・Donate</h2>
+
+GitHub Actions builds and tests every change to the module and attaches the `.bhm` to each run. To publish a release:
+
+1. Set the new version in both `GW2RPC.BlishHud.csproj` and `manifest.json`.
+2. Update the bundled `Data\registry.json` from <https://gw2rpc.info/api/v2/registry>.
+3. Commit and push, then push a tag with the same version:
+
+   ```
+   git tag blishhud-v0.1.0
+   git push origin blishhud-v0.1.0
+   ```
+
+This creates a GitHub release with the `.bhm` and its SHA-256 hash. It is deliberately not marked as "latest", because the installer links here and on gw2rpc.info point to the latest release and must keep leading to the standalone client. Submitting the version to Blish HUD is a separate step.
+
+</details>
+
+<details>
+<summary><b>Blish HUD module: project structure</b></summary>
+<br>
+
+| Path | Purpose |
+|---|---|
+| `Gw2RpcModule.cs` | Life cycle, reads the game state once a second |
+| `ModuleSettings.cs` | Settings shown in Blish HUD |
+| `PresenceUpdater.cs` | Runs one update from game state to Discord |
+| `Game`, `Data` | Game state, map geometry and the registry |
+| `Presence` | Decides which texts and images to show |
+| `Api` | Guild Wars 2 API |
+| `Discord` | Discord connection and raid announcer |
+
+</details>
+
+## Credits
+
+By [Maselkov](https://github.com/Maselkov) and N1tR0. Icons by Zebban, website by Penemue. Translations by Seshu (German), TheRaytheone (Spanish), z0n3g (French) and Komashi (Portuguese).
+
 This project is done in our free time by volunteers. If you want to support us, a donation is highly appreciated!
 
-<br>
+[![Donate with PayPal](https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif)](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=UEBHM63V547KN)
 
-[![](https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif)](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=UEBHM63V547KN)
+Licensed under the [GNU GPL v3](LICENSE). This is a fan project and not affiliated with ArenaNet or Discord.

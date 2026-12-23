@@ -1,0 +1,90 @@
+using System;
+using System.ComponentModel.Composition;
+using System.Net.Http;
+using System.Threading.Tasks;
+using Blish_HUD;
+using Blish_HUD.Modules;
+using Blish_HUD.Settings;
+using Gw2Rpc.BlishHud.Data;
+using Gw2Rpc.BlishHud.Game;
+using Gw2Rpc.BlishHud.Localization;
+using Microsoft.Xna.Framework;
+
+namespace Gw2Rpc.BlishHud;
+
+/// <summary>Connects the presence to Blish HUD's life cycle.</summary>
+[Export(typeof(Module))]
+public sealed class Gw2RpcModule : Module {
+
+    private static readonly Logger   Logger         = Logger.GetLogger<Gw2RpcModule>();
+    private static readonly TimeSpan UpdateInterval = TimeSpan.FromSeconds(1);
+
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(15) };
+
+    private ModuleSettings   _settings = null!;
+    private PresenceUpdater? _updater;
+    private Task             _update = Task.CompletedTask;
+    private TimeSpan         _sinceLastUpdate;
+
+    [ImportingConstructor]
+    public Gw2RpcModule([Import("ModuleParameters")] ModuleParameters parameters) : base(parameters) { }
+
+    protected override void DefineSettings(SettingCollection settings) => _settings = new ModuleSettings(settings);
+
+    protected override async Task LoadAsync() {
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd($"GW2RPC-BlishHUD/{GetType().Assembly.GetName().Version.ToString(3)}");
+
+        var registry = await RegistryLoader.LoadAsync(_http).ConfigureAwait(false);
+        _updater = new PresenceUpdater(registry, ModuleParameters.Gw2ApiManager, _http);
+    }
+
+    protected override void Update(GameTime gameTime) {
+        _sinceLastUpdate += gameTime.ElapsedGameTime;
+
+        if (_updater is not { } updater || _sinceLastUpdate < UpdateInterval || !_update.IsCompleted) return;
+
+        _sinceLastUpdate = TimeSpan.Zero;
+
+        if (_update.Exception is { } error) Logger.Warn(error, "Could not update the presence.");
+
+        if (GameService.GameIntegration.Gw2Instance.Gw2IsRunning) {
+            var request = CaptureRequest();
+            _update = Task.Run(() => updater.UpdateAsync(request));
+        } else {
+            _update = Task.Run(updater.Hide);
+        }
+    }
+
+    private UpdateRequest CaptureRequest() => new(CaptureGame(),
+                                                  _settings.Presence,
+                                                  _settings.Announcer,
+                                                  Localizer.For(_settings.Language, GameService.Overlay.UserLocale.Value));
+
+    private static GameSnapshot? CaptureGame() {
+        var mumble    = GameService.Gw2Mumble;
+        var character = mumble.PlayerCharacter;
+
+        if (!GameService.GameIntegration.Gw2Instance.IsInGame || string.IsNullOrEmpty(character.Name)) return null;
+
+        // Mumble Link's vertical axis is Y. The raw position is used because
+        // PlayerCharacter.Position may be smoothed.
+        var position = mumble.RawClient.AvatarPosition;
+
+        return new GameSnapshot(character.Name,
+                                mumble.CurrentMap.Id,
+                                (int)character.Race,
+                                (int)character.Profession,
+                                character.Specialization,
+                                (int)character.CurrentMount,
+                                character.IsCommander,
+                                character.IsInCombat,
+                                new Position(position.X, position.Z, position.Y));
+    }
+
+    protected override void Unload() {
+        _updater?.Dispose();
+        _updater = null;
+        _http.Dispose();
+    }
+
+}
