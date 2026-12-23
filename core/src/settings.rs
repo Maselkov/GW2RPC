@@ -1,4 +1,4 @@
-//! The user's settings, stored as JSON in the addon's folder.
+//! What the user wants to share.
 
 use crate::localization::Language;
 use serde::{Deserialize, Serialize};
@@ -17,10 +17,15 @@ pub struct Settings {
     pub show_point_of_interest: bool,
     pub show_point_of_interest_in_wvw: bool,
     pub show_point_of_interest_button: bool,
+    /// On the live map. Must stay off unless the user turns it on.
+    pub share_position: bool,
+    /// Also show the name of the character there. Must stay off unless the user turns it on.
+    pub share_name: bool,
     pub announce_raids: bool,
     pub announce_in_wvw: bool,
     /// Discord webhook URLs, separated by commas.
     pub webhooks: String,
+    /// Guild Wars 2 API keys of one or more accounts, separated by commas.
     pub api_key: String,
 }
 
@@ -36,6 +41,8 @@ impl Default for Settings {
             show_point_of_interest: true,
             show_point_of_interest_in_wvw: true,
             show_point_of_interest_button: true,
+            share_position: false,
+            share_name: false,
             announce_raids: true,
             announce_in_wvw: true,
             webhooks: String::new(),
@@ -65,11 +72,16 @@ impl Settings {
         fs::rename(temporary, path)
     }
 
-    /// The API key, if it could be sent at all.
-    pub fn api_key(&self) -> Option<&str> {
-        let key = self.api_key.trim();
-        let is_plausible = key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
-        (!key.is_empty() && is_plausible).then_some(key)
+    /// The API keys, without those that could not be sent at all.
+    pub fn api_keys(&self) -> Vec<&str> {
+        let is_plausible = |key: &&str| key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+
+        self.api_key
+            .split(',')
+            .map(str::trim)
+            .filter(|key| !key.is_empty())
+            .filter(is_plausible)
+            .collect()
     }
 
     /// The valid webhook URLs, without duplicates.
@@ -146,16 +158,21 @@ mod tests {
 
     #[test]
     fn implausible_api_keys_are_ignored() {
-        let key = |api_key: &str| {
-            let settings = Settings {
-                api_key: api_key.into(),
-                ..Settings::default()
-            };
-            settings.api_key().map(str::to_owned)
+        let settings = Settings {
+            api_key: " 1234-ABCD ,, not a\nkey,5678-EF".into(),
+            ..Settings::default()
         };
 
-        assert_eq!(key(""), None);
-        assert_eq!(key("not a\nkey"), None);
-        assert_eq!(key(" 1234-ABCD "), Some("1234-ABCD".into()));
+        assert_eq!(settings.api_keys(), ["1234-ABCD", "5678-EF"]);
+        assert!(Settings::default().api_keys().is_empty());
+    }
+
+    #[test]
+    fn the_position_is_only_shared_if_turned_on() {
+        let from_older_version: Settings = serde_json::from_str("{}").unwrap();
+
+        for settings in [Settings::default(), from_older_version] {
+            assert!(!settings.share_position && !settings.share_name);
+        }
     }
 }

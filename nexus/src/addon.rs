@@ -1,10 +1,12 @@
 //! Connects the presence to Nexus' life cycle.
 
-use crate::{
+use crate::options;
+use gw2rpc_core::{
+    Client,
     discord::{DiscordClient, pipe},
     game::{GameSnapshot, Group, GroupKind, Position},
     http::HttpClient,
-    options,
+    mumble::Identity,
     settings::Settings,
     updater::{Status, Updater},
 };
@@ -15,7 +17,6 @@ use nexus::{
     paths::get_addon_dir,
     rtapi::{GroupType, RealTimeApi},
 };
-use serde::Deserialize;
 use std::{
     io,
     os::windows::io::AsRawHandle,
@@ -25,12 +26,18 @@ use std::{
         mpsc::{Receiver, RecvTimeoutError, Sender, channel},
     },
     thread::{self, JoinHandle},
-    time::Duration,
+    time::{Duration, Instant},
 };
 use windows::Win32::{Foundation::HANDLE, System::IO::CancelSynchronousIo};
 
 const NAME: &str = "GW2RPC";
+const CLIENT: Client = Client {
+    name: "GW2RPC for Nexus",
+    user_agent: concat!("GW2RPC-Nexus/", env!("CARGO_PKG_VERSION")),
+};
 const UPDATE_INTERVAL: Duration = Duration::from_secs(1);
+/// How long unloading may take longer to remove the player from the live map.
+const GOODBYE_TIMEOUT: Duration = Duration::from_secs(1);
 
 nexus::export! {
     name: "GW2RPC",
@@ -124,8 +131,10 @@ fn unload() {
     // Released before waiting, because the worker uses it as well.
     let shared = shared().take();
 
-    if let Some(worker) = shared.and_then(|shared| shared.worker) {
-        worker.stop();
+    if let Some(shared) = shared
+        && let Some(worker) = shared.worker
+    {
+        worker.stop(shared.status.is_sharing);
     }
 }
 
@@ -140,7 +149,7 @@ impl Worker {
     fn start() -> io::Result<Self> {
         let (stop, stopped) = channel();
 
-        let http = HttpClient::new();
+        let http = HttpClient::new(CLIENT.user_agent);
         let thread = thread::Builder::new().name(NAME.into()).spawn({
             let http = http.clone();
             move || Self::run(http, &stopped)
@@ -150,8 +159,16 @@ impl Worker {
     }
 
     /// Waits for the thread to end. If it outlived the addon, it would crash the game.
-    fn stop(self) {
+    /// `is_sharing` gives it a moment to say goodbye to the live map, which otherwise only
+    /// forgets the player after a while.
+    fn stop(self, is_sharing: bool) {
         drop(self.stop);
+
+        let started_at = Instant::now();
+        while is_sharing && !self.thread.is_finished() && started_at.elapsed() < GOODBYE_TIMEOUT {
+            thread::sleep(Duration::from_millis(10));
+        }
+
         self.http.shut_down();
 
         while !self.thread.is_finished() {
@@ -166,7 +183,7 @@ impl Worker {
 
     fn run(http: HttpClient, stopped: &Receiver<()>) {
         let discord = DiscordClient::new(Box::new(pipe::connect));
-        let mut updater = Updater::new(Box::new(http), discord);
+        let mut updater = Updater::new(CLIENT, Box::new(http), discord);
 
         while stopped.recv_timeout(UPDATE_INTERVAL) == Err(RecvTimeoutError::Timeout) {
             // An unreadable identity was being written at this moment. The next one will do.
@@ -180,24 +197,16 @@ impl Worker {
                 shared.status = status;
             }
         }
+
+        updater.hide();
     }
 }
 
-/// The part of Mumble Link's identity that is needed. The bindings' own type rejects values it
-/// does not know, such as the race of jade bots.
-#[derive(Deserialize)]
-struct Identity {
-    name: String,
-    profession: i32,
-    #[serde(default)]
-    spec: i32,
-    race: i32,
-    #[serde(default)]
-    commander: bool,
-}
-
 /// Reads the state of the game. It is empty in character selection and loading screens.
-fn capture_game() -> serde_json::Result<Option<GameSnapshot>> {
+///
+/// The bindings' own type for the identity rejects values it does not know, such as the race of
+/// jade bots.
+fn capture_game() -> io::Result<Option<GameSnapshot>> {
     let is_in_game = NexusLink::read().is_some_and(|link| link.is_gameplay);
 
     let Some(mumble) = get_mumble_link().filter(|_| is_in_game) else {
@@ -205,7 +214,7 @@ fn capture_game() -> serde_json::Result<Option<GameSnapshot>> {
     };
 
     let identity = mumble.read_identity_string();
-    let identity: Identity = serde_json::from_str(&identity.to_string_lossy())?;
+    let identity = Identity::parse(&identity.to_string_lossy())?;
 
     if identity.name.is_empty() {
         return Ok(None);

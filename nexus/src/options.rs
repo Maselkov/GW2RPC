@@ -1,6 +1,7 @@
 //! The addon's page in Nexus' options.
 
-use crate::{addon, api::ApiKeyStatus, localization::Language, settings::Settings};
+use crate::addon;
+use gw2rpc_core::{api::ApiKeyStatus, localization::Language, settings::Settings};
 use nexus::imgui::{InputText, Ui};
 use std::sync::{Mutex, PoisonError};
 
@@ -88,6 +89,28 @@ pub fn render(ui: &Ui) {
         "Adds a button that lets others copy the chat code.",
     );
 
+    heading(ui, "Live map");
+    checkbox(
+        "Share my in-game position on the live map",
+        &mut settings.share_position,
+        "Shows everyone on gw2rpc.info/map where your character is, with your profession and mount,\n\
+         about a minute later and rounded to 30 metres. Only in the open world and in cities, never\n\
+         in WvW, PvP or instances. Nothing is sent while this is off.",
+    );
+    if settings.share_position {
+        checkbox(
+            "Include my character name",
+            &mut settings.share_name,
+            "Shows the name of your character next to its position and lets others search for it.",
+        );
+
+        if status.is_sharing {
+            ui.text_colored(GREEN, "You are on the live map");
+        } else {
+            ui.text_disabled("You are not on the live map right now");
+        }
+    }
+
     heading(ui, "Raid announcer");
     checkbox(
         "Announce when I tag up",
@@ -121,7 +144,8 @@ pub fn render(ui: &Ui) {
         "Guild Wars 2 API key",
         &mut settings.api_key,
         "Shows your guild tag and region. Create a key with the account and characters\n\
-         permissions on account.arena.net/applications.",
+         permissions on account.arena.net/applications. Separate the keys of several accounts\n\
+         with commas.",
     );
 
     if let Some((color, text)) = describe(settings, status.api_key) {
@@ -167,7 +191,7 @@ fn describe(settings: &Settings, status: ApiKeyStatus) -> Option<([f32; 4], &'st
         return None;
     }
 
-    if settings.api_key().is_none() {
+    if settings.api_keys().is_empty() {
         return Some((YELLOW, "This is not an API key"));
     }
 

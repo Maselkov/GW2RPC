@@ -4,7 +4,7 @@ Builds the standalone client: gw2rpc.exe, the launcher, gw2rpc.zip and gw2rpc_in
 
 .DESCRIPTION
 Needs Rust (https://rustup.rs) and NSIS (https://nsis.sourceforge.io). Everything ends up in the
-folder target\dist.
+folder target\dist of the repository.
 
 .PARAMETER Programs
 A folder with programs that were already built. Only packs them.
@@ -21,13 +21,13 @@ $nsis = @(
 if (-not $nsis) { throw 'NSIS was not found. Install it from https://nsis.sourceforge.io.' }
 
 if (-not $Programs) {
-    cargo build --release --locked
+    cargo build --release --locked -p gw2rpc
     if ($LASTEXITCODE -ne 0) { throw 'The programs could not be built.' }
-    $Programs = 'target\release'
+    $Programs = '..\target\release'
 }
 
 $version = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "([^"]+)"').Groups[1].Value
-$dist = New-Item -ItemType Directory -Force target\dist
+$dist = New-Item -ItemType Directory -Force ..\target\dist
 $names = 'gw2rpc.exe', 'Launch_GW2_with_RPC.exe', 'config.ini', 'third-party-licenses.txt'
 Copy-Item "$Programs\gw2rpc.exe", "$Programs\Launch_GW2_with_RPC.exe", ..\config.ini, third-party-licenses.txt $dist -Force
 

@@ -1,14 +1,32 @@
 name: Standalone client
 
-# Builds and tests the standalone client on every change to it. Pushing a tag such as "v3.0"
+# Builds and tests the standalone client on every change to it or the shared core. Pushing a tag such as "v3.0"
 # also publishes a GitHub release with the installer and the zip file.
 on:
   push:
     branches: [master]
     tags: ["v[0-9]+.[0-9]+*"]
-    paths: ["client/**", "locales/**", "config.ini", "LICENSE", ".github/workflows/standalone.yml"]
+    paths:
+      - "client/**"
+      - "core/**"
+      - "locales/**"
+      - "blishhud/GW2RPC.BlishHud/Data/registry.json"
+      - "Cargo.*"
+      - ".cargo/**"
+      - "config.ini"
+      - "LICENSE"
+      - ".github/workflows/standalone.yml"
   pull_request:
-    paths: ["client/**", "locales/**", "config.ini", "LICENSE", ".github/workflows/standalone.yml"]
+    paths:
+      - "client/**"
+      - "core/**"
+      - "locales/**"
+      - "blishhud/GW2RPC.BlishHud/Data/registry.json"
+      - "Cargo.*"
+      - ".cargo/**"
+      - "config.ini"
+      - "LICENSE"
+      - ".github/workflows/standalone.yml"
   workflow_dispatch:
 
 permissions:
@@ -40,11 +58,16 @@ jobs:
 
       - name: Test
         run: |
-          cargo fmt --check
+          cargo fmt --check -p gw2rpc -p gw2rpc-core
           if ($LASTEXITCODE) { exit 1 }
-          cargo clippy --locked --all-targets -- -D warnings
+          cargo clippy --locked -p gw2rpc -p gw2rpc-core --all-targets -- -D warnings
           if ($LASTEXITCODE) { exit 1 }
-          cargo test --locked
+          cargo test --locked -p gw2rpc -p gw2rpc-core
+
+      # An outage of the Guild Wars 2 API or gw2rpc.info must not block a build.
+      - name: Test against the live APIs
+        continue-on-error: true
+        run: cargo test --locked -p gw2rpc-core -- --ignored
 
       - name: Build
         run: ./build.ps1
@@ -52,7 +75,7 @@ jobs:
       - name: Install it and start it
         run: |
           $folder = "$env:RUNNER_TEMP\GW2RPC"
-          Start-Process target\dist\gw2rpc_installer.exe -ArgumentList '/S', "/D=$folder" -Wait
+          Start-Process ..\target\dist\gw2rpc_installer.exe -ArgumentList '/S', "/D=$folder" -Wait
           foreach ($file in 'gw2rpc.exe', 'Launch_GW2_with_RPC.exe', 'config.ini', 'uninstall.exe') {
             if (-not (Test-Path "$folder\$file")) { throw "The installer did not install $file." }
           }
@@ -65,15 +88,15 @@ jobs:
           if (Select-String "$folder\gw2rpc.log" -Pattern 'crashed|Could not' -Quiet) { throw 'gw2rpc.exe reported a problem.' }
 
           # Updating has to work while the client is running.
-          Start-Process target\dist\gw2rpc_installer.exe -ArgumentList '/S', "/D=$folder" -Wait
+          Start-Process ..\target\dist\gw2rpc_installer.exe -ArgumentList '/S', "/D=$folder" -Wait
           if (-not $client.HasExited) { throw 'The installer did not close the running client.' }
 
       - uses: actions/upload-artifact@v7
         with:
           name: standalone
           path: |
-            client/target/dist/gw2rpc.zip
-            client/target/dist/gw2rpc_installer.exe
+            target/dist/gw2rpc.zip
+            target/dist/gw2rpc_installer.exe
           if-no-files-found: error
 
   release:

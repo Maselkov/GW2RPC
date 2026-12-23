@@ -56,6 +56,11 @@ impl MapService {
         &self.cache[&key].0
     }
 
+    /// The map, if it was loaded before. Makes no request.
+    pub fn known(&self, id: i32, language: &'static str) -> Option<&MapDetails> {
+        self.cache.get(&(language, id)).map(|(map, _)| map)
+    }
+
     fn load(http: &dyn Http, id: i32, language: &str) -> (MapDetails, bool) {
         let map: ApiMap = match fetch(http, &format!("maps/{id}?lang={language}"), None) {
             Ok(map) => map,
@@ -174,7 +179,7 @@ pub enum ApiKeyStatus {
 #[derive(Default)]
 pub struct AccountService {
     character: String,
-    api_key: Option<String>,
+    api_keys: Vec<String>,
     details: AccountDetails,
     status: ApiKeyStatus,
     refresh_at: Option<Instant>,
@@ -192,22 +197,20 @@ impl AccountService {
         &mut self,
         http: &dyn Http,
         character: &str,
-        api_key: Option<&str>,
+        api_keys: &[&str],
         now: Instant,
     ) -> &AccountDetails {
-        if self.character != character || self.api_key.as_deref() != api_key {
+        if self.character != character || self.api_keys != api_keys {
             // Never show one character's guild on another.
             *self = Self {
                 character: character.into(),
-                api_key: api_key.map(str::to_owned),
+                api_keys: api_keys.iter().map(|&key| key.to_owned()).collect(),
                 ..Self::default()
             };
         }
 
-        if let Some(key) = api_key
-            && self.refresh_at.is_none_or(|at| now >= at)
-        {
-            let delay = match Self::load(http, character, key) {
+        if !api_keys.is_empty() && self.refresh_at.is_none_or(|at| now >= at) {
+            let delay = match Self::load(http, character, api_keys) {
                 Ok((details, status)) => {
                     self.details = details;
                     self.status = status;
@@ -229,7 +232,35 @@ impl AccountService {
         &self.details
     }
 
+    /// Uses the key of the account that has the character. If there is none, a temporary problem
+    /// says the most, because that key could be the right one, and an invalid key the least.
     fn load(
+        http: &dyn Http,
+        character: &str,
+        keys: &[&str],
+    ) -> Result<(AccountDetails, ApiKeyStatus), HttpError> {
+        let importance = |result: &Result<_, HttpError>| match result {
+            Err(HttpError::Status(401 | 403)) => 0,
+            Ok(_) => 1,
+            Err(_) => 2,
+        };
+        let mut best = Err(HttpError::Status(401));
+
+        for key in keys {
+            let result = Self::load_with_key(http, character, key);
+
+            if matches!(result, Ok((_, ApiKeyStatus::Works))) {
+                return result;
+            }
+            if importance(&result) > importance(&best) {
+                best = result;
+            }
+        }
+
+        best
+    }
+
+    fn load_with_key(
         http: &dyn Http,
         character: &str,
         key: &str,
@@ -365,26 +396,66 @@ mod tests {
         };
 
         assert_eq!(
-            accounts.get(&http, "Logan Thackeray", Some("K"), now),
+            accounts.get(&http, "Logan Thackeray", &["K"], now),
             &expected
         );
         assert_eq!(accounts.status(), ApiKeyStatus::Works);
 
-        accounts.get(&http, "Logan Thackeray", Some("K"), now + seconds(1199));
+        accounts.get(&http, "Logan Thackeray", &["K"], now + seconds(1199));
         assert_eq!(http.request_count(), 3);
 
         // An outage does not remove what is already known.
         http.respond(ACCOUNT, Err(HttpError::Status(503)));
-        let details = accounts.get(&http, "Logan Thackeray", Some("K"), now + seconds(1200));
+        let details = accounts.get(&http, "Logan Thackeray", &["K"], now + seconds(1200));
         assert_eq!(details, &expected);
         assert_eq!(accounts.status(), ApiKeyStatus::Unavailable);
 
         // A different character or key starts over.
         assert_eq!(
-            accounts.get(&http, "Logan Thackeray", None, now + seconds(1201)),
+            accounts.get(&http, "Logan Thackeray", &[], now + seconds(1201)),
             &AccountDetails::default()
         );
         assert_eq!(accounts.status(), ApiKeyStatus::Unknown);
+    }
+
+    #[test]
+    fn the_key_of_the_right_account_is_used() {
+        /// Knows two accounts. Only the second one has the character.
+        struct TwoAccounts;
+
+        impl Http for TwoAccounts {
+            fn get(&self, url: &str, api_key: Option<&str>) -> Result<String, HttpError> {
+                match (url, api_key) {
+                    (ACCOUNT, Some("A")) => Ok(r#"{"world":1001}"#.into()),
+                    (ACCOUNT, Some("B")) => Ok(r#"{"world":2206}"#.into()),
+                    (CHARACTER, Some("B")) => Ok(r#"{"guild":"4BBB52AA"}"#.into()),
+                    (GUILD, _) => Ok(r#"{"tag":"SER"}"#.into()),
+                    (_, Some("slow")) => Err(HttpError::Status(503)),
+                    (_, Some("invalid")) => Err(HttpError::Status(401)),
+                    _ => Err(HttpError::Status(404)),
+                }
+            }
+
+            fn post_json(&self, _: &str, _: &str) -> Result<(), HttpError> {
+                unreachable!()
+            }
+        }
+
+        let mut accounts = AccountService::default();
+        let details = accounts.get(&TwoAccounts, "Logan Thackeray", &["A", "B"], Instant::now());
+        assert_eq!(details.guild_tag.as_deref(), Some("SER"));
+        assert_eq!(details.region, Some("EU"));
+        assert_eq!(accounts.status(), ApiKeyStatus::Works);
+
+        for (keys, status) in [
+            (["invalid", "A"], ApiKeyStatus::OtherAccount),
+            (["A", "invalid"], ApiKeyStatus::OtherAccount),
+            (["A", "slow"], ApiKeyStatus::Unavailable),
+            (["invalid", "invalid"], ApiKeyStatus::Invalid),
+        ] {
+            accounts.get(&TwoAccounts, "Logan Thackeray", &keys, Instant::now());
+            assert_eq!(accounts.status(), status);
+        }
     }
 
     #[test]
@@ -420,7 +491,7 @@ mod tests {
             http.respond(CHARACTER, character);
 
             let mut accounts = AccountService::default();
-            let details = accounts.get(&http, "Logan Thackeray", Some("K"), Instant::now());
+            let details = accounts.get(&http, "Logan Thackeray", &["K"], Instant::now());
 
             assert_eq!(details.region, region);
             assert_eq!(details.guild_tag, None);

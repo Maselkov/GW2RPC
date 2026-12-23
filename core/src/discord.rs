@@ -568,7 +568,10 @@ mod tests {
 
     #[test]
     fn unused_fields_are_left_out() {
-        let activity = to_activity(&Presence::not_in_game(&Localizer::new(Language::English)));
+        let activity = to_activity(&Presence::not_in_game(
+            "GW2RPC",
+            &Localizer::new(Language::English),
+        ));
 
         assert_eq!(activity["state"], "in character selection / loading screen");
         assert_eq!(activity.get("details"), None);

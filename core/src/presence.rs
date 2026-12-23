@@ -252,7 +252,8 @@ impl Presence {
         }
     }
 
-    pub fn not_in_game(text: &Localizer) -> Self {
+    /// `client_name` is shown with the logo.
+    pub fn not_in_game(client_name: &str, text: &Localizer) -> Self {
         Self {
             state: format!(
                 "{} / {}",
@@ -262,7 +263,7 @@ impl Presence {
             large_image: DEFAULT_IMAGE.into(),
             large_text: text.get("Character Selection").into(),
             small_image: LOGO_ICON.into(),
-            small_text: "GW2RPC for Nexus".into(),
+            small_text: client_name.into(),
             ..Self::default()
         }
     }
