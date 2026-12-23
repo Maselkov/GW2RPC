@@ -94,7 +94,7 @@ pub fn render(ui: &Ui) {
         "Share my in-game position on the live map",
         &mut settings.share_position,
         "Shows everyone on gw2rpc.info/map where your character is, with your profession and mount,\n\
-         about a minute later and rounded to 30 metres. Only in the open world and in cities, never\n\
+         about 30 seconds later and rounded to 30 metres. Only in the open world and in cities, never\n\
          in WvW, PvP or instances. Nothing is sent while this is off.",
     );
     if settings.share_position {
@@ -155,7 +155,7 @@ pub fn render(ui: &Ui) {
     ui.checkbox("Show webhook URLs and API key", &mut state.show_secrets);
 
     if has_changed {
-        addon::change_settings(settings);
+        *settings = addon::change_settings(settings);
     }
 }
 

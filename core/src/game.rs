@@ -119,6 +119,11 @@ impl MapDetails {
         }
     }
 
+    /// False if the details could not be loaded.
+    pub fn is_known(&self) -> bool {
+        self.bounds.is_some()
+    }
+
     pub fn is_fractal(&self) -> bool {
         self.region_id == Some(FRACTAL_REGION)
     }

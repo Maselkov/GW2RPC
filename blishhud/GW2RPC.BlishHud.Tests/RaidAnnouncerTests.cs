@@ -62,6 +62,16 @@ public class RaidAnnouncerTests {
     }
 
     [Fact]
+    public async Task WaitsUntilTheMapIsKnown() {
+        // It could be WvW.
+        await Update(true, map: MapDetails.Unknown(38));
+        Assert.Empty(_handler.Bodies);
+
+        await Update(true);
+        Assert.Equal(2, _handler.Bodies.Count);
+    }
+
+    [Fact]
     public async Task FailingWebhookDoesNotStopTheOthers() {
         _handler.Status = HttpStatusCode.NotFound;
         await Update(true);

@@ -24,7 +24,8 @@ public sealed class Gw2RpcModule : Module {
 
     private ModuleSettings   _settings = null!;
     private PresenceUpdater? _updater;
-    private Task             _update = Task.CompletedTask;
+    private Task             _update        = Task.CompletedTask;
+    private Task             _liveMapUpdate = Task.CompletedTask;
     private TimeSpan         _sinceLastUpdate;
 
     [ImportingConstructor]
@@ -47,18 +48,23 @@ public sealed class Gw2RpcModule : Module {
     protected override void Update(GameTime gameTime) {
         _sinceLastUpdate += gameTime.ElapsedGameTime;
 
-        if (_updater is not { } updater || _sinceLastUpdate < UpdateInterval || !_update.IsCompleted) return;
+        if (_updater is not { } updater || _sinceLastUpdate < UpdateInterval) return;
 
         _sinceLastUpdate = TimeSpan.Zero;
 
-        if (_update.Exception is { } error) Logger.Warn(error, "Could not update the presence.");
+        var request = GameService.GameIntegration.Gw2Instance.Gw2IsRunning ? CaptureRequest() : null;
 
-        if (GameService.GameIntegration.Gw2Instance.Gw2IsRunning) {
-            var request = CaptureRequest();
-            _update = Task.Run(() => updater.UpdateAsync(request));
-        } else {
-            _update = Task.Run(updater.HideAsync);
-        }
+        // Separate, so that a slow answer from elsewhere can never delay leaving the live map.
+        StartNext(ref _liveMapUpdate, () => updater.UpdateLiveMapAsync(request));
+        StartNext(ref _update,        () => updater.UpdateAsync(request));
+    }
+
+    /// <summary>Skips the update if the one before is still running.</summary>
+    private static void StartNext(ref Task task, Func<Task> next) {
+        if (!task.IsCompleted) return;
+        if (task.Exception is { } error) Logger.Warn(error, "Could not finish an update.");
+
+        task = Task.Run(next);
     }
 
     private UpdateRequest CaptureRequest() => new(CaptureGame(),

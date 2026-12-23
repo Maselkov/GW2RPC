@@ -79,19 +79,27 @@ pub fn status() -> Status {
         .unwrap_or_default()
 }
 
-/// Applies the settings right away and saves them.
-pub fn change_settings(settings: &Settings) {
+/// Applies the settings right away and saves them. Returns those that are used from now on, which
+/// can differ if another game has changed some as well.
+pub fn change_settings(settings: &Settings) -> Settings {
     let Some(shared) = &mut *shared() else {
-        return;
+        return settings.clone();
     };
 
-    shared.settings = settings.clone();
+    let saved = shared
+        .settings_path
+        .as_ref()
+        .map(|path| settings.save_changes(&shared.settings, path));
 
-    if let Some(path) = &shared.settings_path
-        && let Err(e) = settings.save(path)
-    {
-        log::warn!("Could not save the settings: {e}");
-    }
+    shared.settings = match saved {
+        Some(Ok(saved)) => saved,
+        Some(Err(e)) => {
+            log::warn!("Could not save the settings: {e}");
+            settings.clone()
+        }
+        None => settings.clone(),
+    };
+    shared.settings.clone()
 }
 
 fn load() {
@@ -134,7 +142,8 @@ fn unload() {
     if let Some(shared) = shared
         && let Some(worker) = shared.worker
     {
-        worker.stop(shared.status.is_sharing);
+        // The status alone is not enough. The first position may be on its way right now.
+        worker.stop(shared.settings.share_position || shared.status.is_sharing);
     }
 }
 
