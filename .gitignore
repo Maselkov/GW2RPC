@@ -4,7 +4,6 @@ target/
 # Logs, editors and tools
 *.log
 .vscode/
-.claude/
 
 # Left over in older checkouts from the previous client in Python
 __pycache__/
