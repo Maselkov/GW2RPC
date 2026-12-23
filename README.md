@@ -62,7 +62,7 @@ GW2RPC comes in three versions that show the same status: a module for [Blish HU
 | **Several games at once** | follows the game Blish HUD is attached to | each game has its own | follows the game you are using |
 | **Live map** | in the module's settings, with a hotkey to stop | in the addon's options | tray menu or `config.ini` |
 | **Party or squad size** | – | with the addon [RealTime API](https://raidcore.gg/gw2/addons/rtapi) | – |
-| **Updates** | by hand | by itself | tells you about them |
+| **Updates** | with one click in Blish HUD | by itself | tells you about them |
 
 ## Installation
 
@@ -72,16 +72,19 @@ All versions need the [Discord desktop app](https://discord.com/download).
 
 You need Blish HUD 1.2.0 or newer.
 
-1. Download `GW2RPC.BlishHud.bhm` from the [releases](https://github.com/Maselkov/GW2RPC/releases).
-2. Move it to `Documents\Guild Wars 2\addons\blishhud\modules`. Do not unzip it.
-3. Restart Blish HUD, open **Manage Modules** in its settings and select **GW2RPC - Discord Rich Presence**.
-4. *Optional:* allow the `account` and `characters` permissions to show your guild tag and region. This also needs an API key, which you add in Blish HUD's settings.
-5. Click **Enable**. Your status appears on Discord within a few seconds.
+1. In Blish HUD's settings, open **Module Repo**, search for `GW2RPC` and click **Install**.
+2. Open **Manage Modules** and select **GW2RPC - Discord Rich Presence**.
+3. *Optional:* allow the `account` and `characters` permissions to show your guild tag and region. This also needs an API key, which you add in Blish HUD's settings.
+4. Click **Enable Module**. Your status appears on Discord within a few seconds.
 
 > [!IMPORTANT]
 > Close the standalone client and disable the older *Discord Rich Presence* module. Otherwise they compete for your Discord status.
 
-**Updating:** replace the `.bhm` file with the new one and restart Blish HUD.
+You can also look at the module on [blishhud.com](https://blishhud.com/modules/?module=gw2rpc.richpresence).
+
+**Updating:** Blish HUD tells you about new versions. Open **Module Repo** and click **Update**.
+
+**Installing by hand:** download `GW2RPC.BlishHud.bhm` from the [releases](https://github.com/Maselkov/GW2RPC/releases), move it to `Documents\Guild Wars 2\addons\blishhud\modules` without unzipping it, and restart Blish HUD.
 
 ### Raidcore Nexus addon
 
@@ -293,7 +296,7 @@ GitHub Actions builds and tests every change to the module and attaches the `.bh
    git push origin blishhud-v0.1.0
    ```
 
-This creates a GitHub release with the `.bhm` and its SHA-256 hash. It is deliberately not marked as "latest", because the installer links here and on gw2rpc.info point to the latest release and must keep leading to the standalone client. Submitting the version to Blish HUD is a separate step.
+This creates a GitHub release with the `.bhm` and its SHA-256 hash. It is deliberately not marked as "latest", because the installer links here and on gw2rpc.info point to the latest release and must keep leading to the standalone client. Submitting the version to Blish HUD is a separate step, and only then do players get the update.
 
 </details>
 
