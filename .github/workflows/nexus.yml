@@ -1,0 +1,113 @@
+name: Nexus addon
+
+# Builds and tests the addon on every change to it. Pushing a tag such as
+# "nexus-v0.1.0" also publishes the .dll file as release "v0.1.0" of GW2RPC-Nexus,
+# where Nexus looks for updates.
+on:
+  push:
+    branches: [master]
+    tags: ["nexus-v*"]
+    paths:
+      - "nexus/**"
+      - "locales/**"
+      - "blishhud/GW2RPC.BlishHud/Data/registry.json"
+      - ".github/workflows/nexus.yml"
+  pull_request:
+    paths:
+      - "nexus/**"
+      - "locales/**"
+      - "blishhud/GW2RPC.BlishHud/Data/registry.json"
+      - ".github/workflows/nexus.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: nexus
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the code
+        run: |
+          cargo fmt --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --locked
+
+      # An outage of the Guild Wars 2 API or gw2rpc.info must not block a build.
+      - name: Test against the live APIs
+        continue-on-error: true
+        run: cargo test --locked -- --ignored
+
+      - name: Build
+        run: cargo build --locked --release
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gw2rpc_nexus
+          path: |
+            nexus/target/release/gw2rpc_nexus.dll
+            nexus/Cargo.toml
+          if-no-files-found: error
+
+  release:
+    name: Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/nexus-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: gw2rpc_nexus
+
+      - name: Publish the release
+        env:
+          # A token that may write to the contents of GW2RPC-Nexus.
+          GH_TOKEN: ${{ secrets.NEXUS_RELEASE_TOKEN }}
+          GH_REPO: ${{ github.repository_owner }}/GW2RPC-Nexus
+          SOURCE: https://github.com/${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#nexus-v}"
+          cargo_version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+
+          if [ "$version" != "$cargo_version" ]; then
+            echo "::error::The tag is for version $version, but Cargo.toml says $cargo_version."
+            exit 1
+          fi
+
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The secret NEXUS_RELEASE_TOKEN is missing. The readme explains how to create it."
+            exit 1
+          fi
+
+          mv target/release/gw2rpc_nexus.dll .
+          hash="$(sha256sum gw2rpc_nexus.dll | cut -d ' ' -f 1 | tr '[:lower:]' '[:upper:]')"
+
+          {
+            echo "GW2RPC addon for [Nexus](https://raidcore.gg/Nexus). See the [readme]($SOURCE/blob/$TAG/README.md#nexus-addon) for how to install it, and the [source code]($SOURCE/tree/$TAG/nexus)."
+            echo
+            echo "SHA-256: \`$hash\`"
+          } > notes.md
+
+          # Nexus only accepts tags such as "v0.1.0", and downloads the first .dll file.
+          gh release create "v$version" gw2rpc_nexus.dll \
+            --title "v$version" \
+            --notes-file notes.md
