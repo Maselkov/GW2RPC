@@ -49,20 +49,20 @@ The guild tag and region need a [Guild Wars 2 API key](https://account.arena.net
 
 ## Which version is for me?
 
-GW2RPC comes in two versions that show the same status. Use **one of them**, not both at once.
+GW2RPC comes in three versions that show the same status. Use only **one of them** at once.
 
-| | Standalone client | Blish HUD module |
-|---|---|---|
-| **Best if you** | want nothing but the Discord status | already use [Blish HUD](https://blishhud.com) |
-| **Runs as** | its own program in the system tray | part of Blish HUD |
-| **Settings** | `config.ini` | in Blish HUD, applied right away |
-| **API keys** | `config.ini` | managed by Blish HUD |
-| **Several games at once** | follows the game you are using | follows the game Blish HUD is attached to |
-| **Chat code button** | – | lets friends copy the closest point of interest |
+| | Standalone client | Blish HUD module | Nexus addon |
+|---|---|---|---|
+| **Best if you** | want nothing but the Discord status | already use [Blish HUD](https://blishhud.com) | already use [Nexus](https://raidcore.gg/Nexus), or play on Linux |
+| **Runs as** | its own program in the system tray | part of Blish HUD | part of the game |
+| **Settings** | `config.ini` | in Blish HUD, applied right away | in Nexus, applied right away |
+| **API keys** | `config.ini` | managed by Blish HUD | in the addon's settings |
+| **Several games at once** | follows the game you are using | follows the game Blish HUD is attached to | each game has its own |
+| **Chat code button** | – | lets friends copy the closest point of interest | same as Blish HUD |
 
 ## Installation
 
-Both versions need the [Discord desktop app](https://discord.com/download).
+All versions need the [Discord desktop app](https://discord.com/download).
 
 ### Standalone client
 
@@ -89,14 +89,44 @@ You need Blish HUD 1.2.0 or newer.
 
 **Updating:** replace the `.bhm` file with the new one and restart Blish HUD.
 
+### Nexus addon
+
+You need [Nexus](https://raidcore.gg/Nexus). The addon is new, so please [tell us](#questions) about any problems.
+
+1. Download `gw2rpc_nexus.dll` from the [addon releases](https://github.com/Maselkov/GW2RPC/releases?q=nexus).
+2. Move it to the `addons` folder inside your Guild Wars 2 folder.
+3. In the game, open Nexus and load **GW2RPC**. Your status appears on Discord within a few seconds.
+4. *Optional:* open the addon's options and enter an API key with the `account` and `characters` permissions to show your guild tag and region.
+
+**Updating:** replace the `.dll` file with the new one.
+
+The settings are stored in `addons\GW2RPC\settings.json`. This file contains your API key and webhook URLs, so do not share it.
+
+#### Linux
+
+The same `.dll` works with Proton and Wine, but Discord cannot be reached from there directly. [rpc-bridge](https://github.com/enderice2/rpc-bridge) connects the two:
+
+- **GE-Proton 11-1 or newer, or a recent Proton-CachyOS:** the bridge is built in. Add `PROTON_DISCORD_BRIDGE=1` to the launch options of the game.
+- **Anything else:** install the bridge as described on its page.
+
+In Steam, the launch options could look like this. The second part is for Nexus itself, and recent versions of Proton often work without it.
+
+```
+PROTON_DISCORD_BRIDGE=1 WINEDLLOVERRIDES="d3d11=n,b" %command%
+```
+
+If you use the Flatpak version of Steam or Lutris, it also needs access to Discord's socket. See the page of rpc-bridge.
+
+The addon's options show whether it is connected to Discord.
+
 ## Settings
 
-Both versions have the same options. In the standalone client they are in `config.ini`, in Blish HUD on the module's page.
+All versions have the same options. In the standalone client they are in `config.ini`, in Blish HUD on the module's page, and in Nexus in the addon's options, with the same names as in Blish HUD.
 
 | Blish HUD | Default | `config.ini` | What it does |
 |---|:---:|---|---|
 | **Presence** | | **`[Settings]`** | |
-| Language | Same as Blish HUD | `Lang` | The language of your status |
+| Language | Same as Blish HUD (Nexus: English) | `Lang` | The language of your status |
 | Show guild tag | On | `DisplayGuildTag` | Needs an API key |
 | Show commander tag | On | `HideCommanderTag` ¹ | Shows that you are leading a squad |
 | Show mount | On | `HideMounts` ¹ | Shows which mount you are riding |
@@ -152,9 +182,9 @@ The comments are only for explanation. Leave them out of your own file.
 Let your guild know when you start a squad. Each time you tag up, GW2RPC posts your map, the closest point of interest and the command to join you.
 
 1. Create a [Discord webhook](https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks) for your channel.
-2. Paste its URL into **Discord webhook URLs** in Blish HUD, or after `WebHook =` in `config.ini`.
+2. Paste its URL into **Discord webhook URLs** in Blish HUD or Nexus, or after `WebHook =` in `config.ini`.
 
-To pause it, turn off **Announce when I tag up** in Blish HUD, or right-click the tray icon of the standalone client and click **Announce raids**.
+To pause it, turn off **Announce when I tag up** in Blish HUD or Nexus, or right-click the tray icon of the standalone client and click **Announce raids**.
 
 Keep the URL to yourself: anyone who has it can post to your channel.
 
@@ -163,17 +193,17 @@ Keep the URL to yourself: anyone who has it can post to your channel.
 ## Questions
 
 **My status does not show up.**
-Check that the Discord desktop app is running and that activity sharing is turned on in Discord's settings. After a restart of Discord, it can take about a minute until your status is back.
+Check that the Discord desktop app is running and that activity sharing is turned on in Discord's settings. After a restart of Discord, it can take about a minute until your status is back. If you use the Nexus addon on Linux, you also need a [bridge](#linux).
 
 **My guild tag is missing.**
 Your API key needs the `account` and `characters` permissions, and for the standalone client also `builds`. In Blish HUD, also allow the permissions on the module's page. The tag is that of the guild you represent. After changing guilds, it can take 20 minutes or longer to update.
 
 **A boss is not recognized, or something else is wrong.**
-Tell us on our [Discord server](https://discord.gg/SSqkNrM) or [open an issue](https://github.com/Maselkov/GW2RPC/issues). A log file helps us find the cause: `gw2rpc.log` in the standalone client's folder, or the newest file in `Documents\Guild Wars 2\addons\blishhud\logs`.
+Tell us on our [Discord server](https://discord.gg/SSqkNrM) or [open an issue](https://github.com/Maselkov/GW2RPC/issues). A log file helps us find the cause: `gw2rpc.log` in the standalone client's folder, the newest file in `Documents\Guild Wars 2\addons\blishhud\logs`, or `addons\Nexus\Nexus.log` in your Guild Wars 2 folder.
 
 ## Development
 
-The standalone client is written in Python (`gw2rpc`), the Blish HUD module in C# (`blishhud`). Both share the same Discord application, the translations in `locales`, and the registry of maps and bosses on gw2rpc.info.
+The standalone client is written in Python (`gw2rpc`), the Blish HUD module in C# (`blishhud`), the Nexus addon in Rust (`nexus`). They share the same Discord application, the translations in `locales`, and the registry of maps and bosses on gw2rpc.info.
 
 **Standalone client:** see the [build instructions](BUILD.md).
 
@@ -224,6 +254,43 @@ This creates a GitHub release with the `.bhm` and its SHA-256 hash. It is delibe
 | `Presence` | Decides which texts and images to show |
 | `Api` | Guild Wars 2 API |
 | `Discord` | Discord connection and raid announcer |
+
+</details>
+
+<details>
+<summary><b>Nexus addon: building</b></summary>
+<br>
+
+You need [Rust](https://rustup.rs) 1.91 or newer. On Windows, run in the `nexus` folder:
+
+```
+cargo test
+cargo build --release
+```
+
+The addon is written to `target\release\gw2rpc_nexus.dll`. The tests also run on other systems. Those that use the real APIs are skipped, unless you run `cargo test -- --ignored`.
+
+You can check the code on Linux with `cargo clippy --target x86_64-pc-windows-gnu` and MinGW. Do not publish a `.dll` built that way, as it needs further files that players do not have.
+
+</details>
+
+<details>
+<summary><b>Nexus addon: releasing</b></summary>
+<br>
+
+GitHub Actions builds and tests every change to the addon and attaches the `.dll` to each run. To publish a release:
+
+1. Set the new version in `Cargo.toml` and run `cargo check`, which updates `Cargo.lock`.
+2. Commit and push, then push a tag with the same version:
+
+   ```
+   git tag nexus-v0.1.0
+   git push origin nexus-v0.1.0
+   ```
+
+This creates a GitHub release that is not marked as "latest", for the same reason as with the Blish HUD module. For that reason, Nexus also cannot update the addon from GitHub by itself.
+
+The addon contains the module's `Data\registry.json` as a fallback. The bindings for Nexus, [nexus-rs](https://github.com/Zerthox/nexus-rs), are pinned to a commit in `Cargo.toml`. A new version of them may be needed when Nexus changes its addon API or ImGui.
 
 </details>
 
