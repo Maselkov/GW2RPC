@@ -23,6 +23,8 @@ public sealed record MapDetails(
     private const double InchesPerMetre          = 39.3700787;
     private const double InchesPerContinentUnit  = 24;
 
+    /// <summary>False if the details could not be loaded.</summary>
+    public bool IsKnown   => Bounds is not null;
     public bool IsFractal => RegionId == FractalRegionId;
     public bool IsWvw     => RegionId == WvwRegionId;
 

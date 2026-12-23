@@ -219,7 +219,7 @@ Turn on **Share my in-game position on the live map** in Blish HUD or Nexus, or 
 
 **What others can see then**
 
-- The position of your character in the game, about a minute late and rounded to about 30 metres in the game world
+- The position of your character in the game, about 30 seconds late and rounded to about 30 metres in the game world
 - Your specialization, your mount and whether you are a commander
 - Your character name, only if you turn that on as well
 

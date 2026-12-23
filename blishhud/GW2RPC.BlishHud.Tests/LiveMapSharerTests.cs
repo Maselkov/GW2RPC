@@ -42,6 +42,7 @@ public class LiveMapSharerTests {
 
     [Fact]
     public async Task SendsOnlyWhatThePlayerWasTold() {
+        await Share(-1); // loads the list of maps
         await Share(0);
 
         var sent = JObject.Parse(_server.Positions.Single());
@@ -55,15 +56,17 @@ public class LiveMapSharerTests {
 
     [Fact]
     public async Task SendsTheNameOnlyIfThatWasTurnedOnToo() {
+        await Share(-1); // loads the list of maps
         await Share(0, showsName: true);
         Assert.Equal("Logan Thackeray", (string?)JObject.Parse(_server.Positions.Single())["name"]);
     }
 
     [Fact]
     public async Task TurningTheNameOnOrOffStartsOverAtOnce() {
+        await Share(-1); // loads the list of maps
         await Share(0);
-        await Share(1, showsName: true);
-        await Share(2);
+        for (int second = 1; second < 3; second++) await Share(second, showsName: true);
+        for (int second = 3; second < 5; second++) await Share(second);
 
         Assert.Equal(new[] { "GET", "POST", "LEAVE", "POST", "LEAVE", "POST" }, _server.Requests.Select(r => r.Method));
         Assert.Equal(new[] { null, "Logan Thackeray", null }, _server.Positions.Select(body => (string?)JObject.Parse(body)["name"]));
@@ -78,6 +81,7 @@ public class LiveMapSharerTests {
 
     [Fact]
     public async Task OptingOutRemovesThePlayerAtOnceAndForGood() {
+        await Share(-1); // loads the list of maps
         await Share(0);
         await Stop(1);
         for (int second = 2; second < 200; second++) await Stop(second);
@@ -88,10 +92,31 @@ public class LiveMapSharerTests {
 
     [Fact]
     public async Task EnteringWvwRemovesThePlayerAtOnce() {
+        await Share(-1); // loads the list of maps
         await Share(0);
         for (int second = 1; second < 60; second++) await Share(second, Wvw);
 
         Assert.Equal(new[] { "GET", "POST", "LEAVE" }, _server.Requests.Select(r => r.Method));
+    }
+
+    [Fact]
+    public async Task EnteringAnUnknownMapRemovesThePlayerAtOnce() {
+        await Share(-1);
+        await Share(0);
+        // The details are still being loaded, but the id is not on the list.
+        await _sharer.ShareAsync(Player(38), null, false, Start.AddSeconds(1), CancellationToken.None);
+
+        Assert.Equal(new[] { "GET", "POST", "LEAVE" }, _server.Requests.Select(r => r.Method));
+        Assert.False(_sharer.IsSharing);
+    }
+
+    [Fact]
+    public async Task MakesOneRequestAtATime() {
+        for (int second = 0; second < 60; second++) {
+            int before = _server.Requests.Count;
+            await Share(second, showsName: second % 7 < 3);
+            Assert.InRange(_server.Requests.Count, before, before + 1);
+        }
     }
 
     [Theory]
@@ -116,12 +141,14 @@ public class LiveMapSharerTests {
 
     [Fact]
     public async Task SharesNothingOnUnknownMaps() {
+        await Share(-1); // loads the list of maps
         await Share(0, Queensdale with { Bounds = null });
         Assert.Empty(_server.Positions);
     }
 
     [Fact]
     public async Task CannotBeRecognizedAfterReturning() {
+        await Share(-1); // loads the list of maps
         await Share(0);
         await Stop(5);
         await Share(20);
@@ -131,6 +158,7 @@ public class LiveMapSharerTests {
 
     [Fact]
     public async Task KeepsTryingToLeave() {
+        await Share(-1); // loads the list of maps
         await Share(0);
 
         _server.LeaveStatus = HttpStatusCode.BadGateway;

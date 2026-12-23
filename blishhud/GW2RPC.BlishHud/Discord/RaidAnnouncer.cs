@@ -33,6 +33,9 @@ public sealed class RaidAnnouncer {
             return;
         }
 
+        // Without the map's details, this could be WvW. They are loaded again later.
+        if (!map.IsKnown) return;
+
         if (_hasAnnounced || !options.Enabled || options.Webhooks.Count == 0 || (map.IsWvw && !options.EnabledInWvw)) return;
 
         _hasAnnounced = true;

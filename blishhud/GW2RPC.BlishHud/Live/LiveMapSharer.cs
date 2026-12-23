@@ -18,6 +18,8 @@ namespace Gw2Rpc.BlishHud.Live;
 /// <item>Positions are only sent from open world maps and cities. If the list of these maps is
 /// not available, nothing is sent.</item>
 /// <item>The character name is only sent if the player turned that on as well.</item>
+/// <item>Each call makes at most one request. So the settings are never outdated when a position is
+/// sent, even if the request before it took long.</item>
 /// <item>The position is rounded to about 30 metres. The id is random and new each time.</item>
 /// </list>
 /// Not safe for concurrent use.
@@ -56,19 +58,23 @@ public sealed class LiveMapSharer {
     public bool IsSharing => _id is not null;
 
     /// <summary>Shares the position if it is time to. Only call this if the player opted in.</summary>
+    /// <param name="map">Null until its details are known.</param>
     /// <param name="showsName">Whether they also chose to show their character name.</param>
-    public async Task ShareAsync(GameSnapshot game, MapDetails map, bool showsName, DateTime now, CancellationToken cancellation) {
+    public async Task ShareAsync(GameSnapshot game, MapDetails? map, bool showsName, DateTime now, CancellationToken cancellation) {
         if (_allowedMaps is null && now >= _nextMapsRequest) {
             _nextMapsRequest = now + Interval;
             _allowedMaps     = await LoadAllowedMapsAsync(cancellation).ConfigureAwait(false);
+            return;
         }
 
-        if (_allowedMaps?.Contains(game.MapId) != true || map.IsWvw || map.ToContinentCoordinates(game.Position) is not { } position) {
+        if (_allowedMaps?.Contains(game.MapId) != true || map?.IsWvw == true) {
             // Checked every time and not only when it is time to share, so that nobody stays visible
             // after entering WvW, for example.
             await StopAsync(now, cancellation).ConfigureAwait(false);
             return;
         }
+
+        if (map?.ToContinentCoordinates(game.Position) is not { } position) return;
 
         string? name = showsName ? game.CharacterName : null;
 
@@ -76,8 +82,8 @@ public sealed class LiveMapSharer {
             // Start over with a new id. Otherwise a name would also reveal who the anonymous player
             // was before, or stay visible for a while after it was turned off.
             await StopAsync(now, cancellation).ConfigureAwait(false);
-            if (IsSharing) return;
             _nextShare = now;
+            return;
         }
 
         if (now < _nextShare) return;
