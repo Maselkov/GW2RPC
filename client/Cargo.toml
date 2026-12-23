@@ -1,0 +1,40 @@
+[package]
+name = "gw2rpc"
+version = "3.0.0"
+description = "Shows your Guild Wars 2 status on Discord"
+default-run = "gw2rpc"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "gw2rpc"
+path = "src/main.rs"
+
+[[bin]]
+name = "Launch_GW2_with_RPC"
+path = "src/bin/launcher.rs"
+
+[dependencies]
+gw2rpc-core.workspace = true
+jiff = { version = "0.2", default-features = false, features = ["std"] }
+log = { workspace = true, features = ["std"] }
+
+[target.'cfg(windows)'.dependencies]
+serde_json.workspace = true
+sysinfo = { version = "0.37", default-features = false, features = ["system"] }
+tray-icon = { version = "0.21", default-features = false }
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Memory",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# Always built, because the target can be Windows on every system.
+[build-dependencies]
+winresource = "0.1"

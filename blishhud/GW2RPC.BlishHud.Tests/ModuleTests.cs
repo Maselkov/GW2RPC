@@ -36,9 +36,11 @@ public class ModuleTests {
         Assert.Equal(PresenceLanguage.SameAsBlishHud, settings.Language);
         Assert.True(settings.Announcer.Enabled);
         Assert.Empty(settings.Announcer.Webhooks);
+        Assert.False(settings.SharesPosition, "Sharing the position must be opt-in.");
+        Assert.False(settings.SharesName, "Showing the name must be opt-in.");
 
         var groups = collection.Entries.Cast<SettingEntry<SettingCollection>>().Select(e => e.Value).ToList();
-        Assert.Equal(new[] { 4, 3, 3 }, groups.Select(g => g.Entries.Count));
+        Assert.Equal(new[] { 4, 3, 3, 3 }, groups.Select(g => g.Entries.Count));
         Assert.All(groups, g => Assert.True(g.RenderInUi));
         Assert.All(groups.SelectMany(g => g.Entries), e => Assert.False(string.IsNullOrEmpty(e.DisplayName)));
     }

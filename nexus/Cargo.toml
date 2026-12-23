@@ -1,0 +1,25 @@
+[package]
+name = "gw2rpc_nexus"
+version = "0.1.0"
+authors = ["Maselkov, N1tR0"]
+description = "Shows your character, map, closest point of interest and current raid or fractal boss on Discord. Can announce on Discord when you tag up."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[target.'cfg(windows)'.dependencies]
+gw2rpc-core.workspace = true
+log.workspace = true
+# Pinned, because recent versions are not tagged.
+nexus = { git = "https://github.com/zerthox/nexus-rs", rev = "e803c9c1", default-features = false, features = ["log", "mumble", "panic", "rtapi"] }
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_System_IO",
+    # Only needed by nexus, which forgets it if its feature "panic_msgbox" is off.
+    "Win32_UI_WindowsAndMessaging",
+] }
