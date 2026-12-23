@@ -72,7 +72,7 @@ All versions need the [Discord desktop app](https://discord.com/download).
 
 You need Blish HUD 1.2.0 or newer.
 
-1. Download `GW2RPC.BlishHud.bhm` from the [module releases](https://github.com/Maselkov/GW2RPC/releases?q=blishhud).
+1. Download `GW2RPC.BlishHud.bhm` from the [releases](https://github.com/Maselkov/GW2RPC/releases).
 2. Move it to `Documents\Guild Wars 2\addons\blishhud\modules`. Do not unzip it.
 3. Restart Blish HUD, open **Manage Modules** in its settings and select **GW2RPC - Discord Rich Presence**.
 4. *Optional:* allow the `account` and `characters` permissions to show your guild tag and region. This also needs an API key, which you add in Blish HUD's settings.
@@ -87,7 +87,7 @@ You need Blish HUD 1.2.0 or newer.
 
 You need [Raidcore Nexus](https://raidcore.gg/Nexus), which loads addons directly into the game. Our addon is new, so please [tell us](#questions) about any problems.
 
-1. Download `gw2rpc_nexus.dll` from the [addon releases](https://github.com/Maselkov/GW2RPC/releases?q=nexus).
+1. Download `gw2rpc_nexus.dll` from the [releases](https://github.com/Maselkov/GW2RPC/releases).
 2. Move it to the `addons` folder inside your Guild Wars 2 folder.
 3. In the game, open Nexus and load **GW2RPC**. Your status appears on Discord within a few seconds.
 4. *Optional:* open the addon's options and enter an API key with the `account` and `characters` permissions to show your guild tag and region.
