@@ -1,7 +1,7 @@
 //! Turns the state of the game into the texts and images shown on Discord.
 
 use crate::{
-    game::{AccountDetails, GameSnapshot, MapDetails, PointOfInterest},
+    game::{AccountDetails, GameSnapshot, Group, MapDetails, PointOfInterest},
     localization::Localizer,
     registry::{DEFAULT_IMAGE, Fractal, Registry},
     settings::Settings,
@@ -177,6 +177,7 @@ pub struct Presence {
     pub small_image: String,
     pub small_text: String,
     pub started_at: Option<SystemTime>,
+    pub group: Option<Group>,
     pub button: Option<Button>,
 }
 
@@ -243,6 +244,10 @@ impl Presence {
             small_image,
             small_text: small_text.trim().into(),
             started_at: Some(started_at),
+            // Without others in it, or with a size that cannot be right, there is nothing to show.
+            group: game.group.filter(|group| {
+                settings.show_group_size && (2..=group.capacity()).contains(&group.size)
+            }),
             button,
         }
     }
@@ -333,7 +338,7 @@ impl ActivityTimer {
 mod tests {
     use super::*;
     use crate::{
-        game::Position,
+        game::{GroupKind, Position},
         localization::Language,
         test_data::{at_continent, at_inches, player, queensdale, spirit_vale},
     };
@@ -610,6 +615,31 @@ mod tests {
         assert_eq!(presence.details, "Logan Thackeray");
         assert_eq!(presence.small_image, "prof_dragonhunter");
         assert_eq!(presence.small_text, "Human Dragonhunter");
+    }
+
+    #[test]
+    fn group_is_shown_unless_hidden() {
+        let shown = |kind, size, settings: &Settings| {
+            let game = GameSnapshot {
+                group: Some(Group { kind, size }),
+                ..player()
+            };
+            compose(&game, settings).group.is_some()
+        };
+        let settings = Settings::default();
+
+        assert!(shown(GroupKind::Party, 2, &settings));
+        assert!(shown(GroupKind::RaidSquad, 10, &settings));
+        assert!(!shown(GroupKind::Squad, 0, &settings));
+        assert!(!shown(GroupKind::Squad, 1, &settings));
+        assert!(!shown(GroupKind::Party, 6, &settings));
+        assert_eq!(compose(&player(), &settings).group, None);
+
+        let hidden = Settings {
+            show_group_size: false,
+            ..settings
+        };
+        assert!(!shown(GroupKind::Party, 2, &hidden));
     }
 
     #[test]

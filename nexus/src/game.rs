@@ -41,6 +41,31 @@ impl Point {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GroupKind {
+    Party,
+    RaidSquad,
+    Squad,
+}
+
+/// The party or squad the player is in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Group {
+    pub kind: GroupKind,
+    pub size: u32,
+}
+
+impl Group {
+    /// How many players fit in.
+    pub fn capacity(self) -> u32 {
+        match self.kind {
+            GroupKind::Party => 5,
+            GroupKind::RaidSquad => 10,
+            GroupKind::Squad => 50,
+        }
+    }
+}
+
 /// What the game reported at one moment. Ids are the raw Mumble Link values.
 #[derive(Debug, Clone, Default)]
 pub struct GameSnapshot {
@@ -53,6 +78,8 @@ pub struct GameSnapshot {
     pub is_commander: bool,
     pub is_in_combat: bool,
     pub position: Position,
+    /// Empty when playing alone, or if nothing reports it.
+    pub group: Option<Group>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

@@ -8,10 +8,12 @@ use ureq::http::Uri;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
+    pub show_status: bool,
     pub language: Language,
     pub show_guild_tag: bool,
     pub show_commander_tag: bool,
     pub show_mount: bool,
+    pub show_group_size: bool,
     pub show_point_of_interest: bool,
     pub show_point_of_interest_in_wvw: bool,
     pub show_point_of_interest_button: bool,
@@ -25,10 +27,12 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            show_status: true,
             language: Language::default(),
             show_guild_tag: true,
             show_commander_tag: true,
             show_mount: true,
+            show_group_size: true,
             show_point_of_interest: true,
             show_point_of_interest_in_wvw: true,
             show_point_of_interest_button: true,

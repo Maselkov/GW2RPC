@@ -31,7 +31,15 @@ pub fn render(ui: &Ui) {
         tooltip(ui, help);
     };
 
-    if status.is_connected {
+    checkbox(
+        "Show my status on Discord",
+        &mut settings.show_status,
+        "Turn this off to hide your status. The raid announcer keeps working.",
+    );
+
+    if !settings.show_status {
+        ui.text_disabled("Your status is turned off");
+    } else if status.is_connected {
         ui.text_colored(GREEN, "Connected to Discord");
     } else {
         ui.text_colored(YELLOW, "Not connected to Discord");
@@ -56,6 +64,11 @@ pub fn render(ui: &Ui) {
         "Show mount",
         &mut settings.show_mount,
         "Shows which mount you are riding.",
+    );
+    checkbox(
+        "Show party or squad size",
+        &mut settings.show_group_size,
+        "Shows how many players are in your group. Needs the Nexus addon RealTime API.",
     );
 
     heading(ui, "Points of interest");

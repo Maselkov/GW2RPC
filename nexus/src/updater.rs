@@ -53,9 +53,11 @@ impl Updater {
 
         match game {
             Some(game) => self.update_in_game(game, settings),
-            None => self
-                .discord
-                .show(&Presence::not_in_game(&self.text), Instant::now()),
+            None => show(
+                &mut self.discord,
+                &Presence::not_in_game(&self.text),
+                settings,
+            ),
         }
 
         Status {
@@ -94,9 +96,18 @@ impl Updater {
 
         let presence =
             Presence::in_game(game, &scene, account, started_at, registry, settings, text);
-        self.discord.show(&presence, Instant::now());
+        show(&mut self.discord, &presence, settings);
 
         self.announcer
             .update(http, game, map, &scene, registry, settings, text);
+    }
+}
+
+/// The raid announcer keeps working while the presence is turned off.
+fn show(discord: &mut DiscordClient, presence: &Presence, settings: &Settings) {
+    if settings.show_status {
+        discord.show(presence, Instant::now());
+    } else {
+        discord.hide();
     }
 }
