@@ -9,6 +9,7 @@ mod config;
 mod logging;
 #[cfg(windows)]
 mod tray;
+mod version;
 #[cfg(windows)]
 mod windows;
 

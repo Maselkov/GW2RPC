@@ -1,11 +1,11 @@
 name: Standalone client
 
-# Builds and tests the standalone client on every change to it or the shared core. Pushing a tag such as "v3.0"
-# also publishes a GitHub release with the installer and the zip file.
+# Builds and tests the standalone client on every change to it or the shared core. Pushing a tag
+# such as "v3.0.0" also publishes a GitHub release with the installer and the zip file.
 on:
   push:
     branches: [master]
-    tags: ["v[0-9]+.[0-9]+*"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
     paths:
       - "client/**"
       - "core/**"
@@ -50,7 +50,7 @@ jobs:
       - name: Check the version
         if: github.ref_type == 'tag'
         run: |
-          $version = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "(\d+\.\d+)').Groups[1].Value
+          $version = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "([^"]+)"').Groups[1].Value
           if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "The tag is $env:GITHUB_REF_NAME, but the version in client/Cargo.toml is $version." }
 
       - name: Install NSIS

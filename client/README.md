@@ -27,14 +27,22 @@ GitHub Actions builds and tests every change, installs and starts the result, an
 
 1. Set the new version in `Cargo.toml`, for example `3.1.0`, and run `cargo check`, which also updates `Cargo.lock`.
 2. Update the bundled `blishhud/GW2RPC.BlishHud/Data/registry.json`, which all versions share, from <https://gw2rpc.info/api/v2/registry>.
-3. Commit and push, then push a tag with the first two numbers of the version:
+3. Commit and push, then push a tag with the same version:
 
    ```
-   git tag v3.1
-   git push origin v3.1
+   git tag v3.1.0
+   git push origin v3.1.0
    ```
 
-4. When the release is available, raise the number in [`site/api/v2/build.json`](https://github.com/n1tr0-5urf3r/gw2rpc-site-rewrite/blob/master/site/api/v2/build.json) of the website. From then on, the client tells everyone about the update. It is a decimal number, so 3.9 has to be followed by 4.0 and not by 3.10.
+4. When the release is available, set the new version in [`site/api/v2/build.json`](https://github.com/n1tr0-5urf3r/gw2rpc-site-rewrite/blob/master/site/api/v2/build.json) of the website. From then on, the client tells everyone about the update:
+
+   ```json
+   {"build": 3.0, "version": "3.1.0"}
+   ```
+
+   The client reads `version`. Version 2.55 and older only read `build`, which has to be a number above 2.55 for them, so it can stay the same after 3.0.0.
+
+The versions follow [semantic versioning](https://semver.org).
 
 ## Structure
 
@@ -45,4 +53,5 @@ GitHub Actions builds and tests every change, installs and starts the result, an
 | `src/windows.rs` | Everything that needs the API of Windows directly |
 | `src/config.rs` | `config.ini` |
 | `src/logging.rs` | `gw2rpc.log` |
+| `src/version.rs` | Compares versions to find updates |
 | `src/bin/launcher.rs` | `Launch_GW2_with_RPC.exe` |
