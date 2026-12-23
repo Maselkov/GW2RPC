@@ -41,7 +41,7 @@ public sealed class MapService : IDisposable {
         return entry.Item1;
     }
 
-    private async Task<(MapDetails Details, bool IsComplete)> FetchAsync(int mapId, Locale locale, CancellationToken cancellation) {
+    internal async Task<(MapDetails Details, bool IsComplete)> FetchAsync(int mapId, Locale locale, CancellationToken cancellation) {
         if (!_clients.TryGetValue(locale, out var client)) {
             _clients[locale] = client = new Gw2Client(new Connection(locale));
         }
@@ -59,8 +59,10 @@ public sealed class MapService : IDisposable {
                                        .GetAsync(map.Id, cancellation).ConfigureAwait(false);
 
             return (details with { PointsOfInterest = ToPointsOfInterest(onContinent) }, true);
-        } catch (NotFoundException) {
-            return (details, true); // Many instances are not part of a continent.
+        } catch (Exception e) when (e is NotFoundException or BadRequestException) {
+            // Many instances are not part of a continent. The API answers 404 for most of them, but 400
+            // for some, such as Mistlock Sanctuary, whose region is not on the floor that it lists.
+            return (details, true);
         } catch (Exception e) when (!cancellation.IsCancellationRequested) {
             Logger.Warn(e, "Could not load the points of interest of map {mapId}.", mapId);
             return (details, false);

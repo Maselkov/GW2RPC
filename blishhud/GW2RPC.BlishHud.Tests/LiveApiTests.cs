@@ -31,6 +31,18 @@ public class LiveApiTests {
     }
 
     [Fact]
+    public async Task InstancesOutsideOfAContinentAreComplete() {
+        using var maps = new MapService();
+
+        // The API answers 400 instead of 404 for the points of interest of Mistlock Sanctuary.
+        var (details, isComplete) = await maps.FetchAsync(1206, Locale.English, CancellationToken.None);
+
+        Assert.True(isComplete);
+        Assert.Equal("Mistlock Sanctuary", details.Name);
+        Assert.Empty(details.PointsOfInterest);
+    }
+
+    [Fact]
     public async Task RegistryCanBeRead() {
         using var http = new HttpClient();
         var registry = Registry.Parse(await http.GetStringAsync("https://gw2rpc.info/api/v2/registry"));
