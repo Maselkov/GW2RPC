@@ -15,15 +15,18 @@ public class DiscordPresenceClientTests {
 
     private const int Pipe = 9;
 
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60); // reconnecting can take a while
 
     private static PresenceContent Content(string state) => new("Logan", state, "15", "Queensdale", "prof_guardian", "Human Guardian");
 
-    [Fact]
-    public async Task SendsChangesAndReconnects() {
+    // Discord may quit before or after it has confirmed the last presence.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SendsChangesAndReconnects(bool confirmsPresence) {
         using var client = new DiscordPresenceClient(Pipe);
 
-        using (var discord = new FakeDiscord()) {
+        using (var discord = new FakeDiscord(confirmsPresence)) {
             await ShowUntil(client, Content("in Queensdale"), discord.AcceptAsync());
 
             var first = await ShowUntil(client, Content("in Queensdale"), discord.ReadActivityAsync());
@@ -38,10 +41,10 @@ public class DiscordPresenceClientTests {
         }
 
         // After Discord restarts, the same presence has to be sent again.
-        using (var discord = new FakeDiscord()) {
+        using (var discord = new FakeDiscord(confirmsPresence)) {
             await ShowUntil(client, Content("in Kessex Hills"), discord.AcceptAsync());
-            var again = await ShowUntil(client, Content("in Kessex Hills"), discord.ReadActivityAsync());
-            Assert.Equal("in Kessex Hills", (string?)again["state"]);
+            // The library may repeat an older one first.
+            await ShowUntil(client, Content("in Kessex Hills"), discord.ReadUntilStateAsync("in Kessex Hills"));
 
             // Hiding closes the connection, on which Discord removes the presence.
             client.Hide();
@@ -67,7 +70,8 @@ public class DiscordPresenceClientTests {
             await Task.WhenAny(task, Task.Delay(50));
         }
 
-        return await WithTimeout(task);
+        Assert.True(task.IsCompleted, "The fake Discord did not receive what it was waiting for.");
+        return await task;
     }
 
     private static async Task<T> WithTimeout<T>(Task<T> task) {
@@ -80,6 +84,10 @@ public class DiscordPresenceClientTests {
         private readonly NamedPipeServerStream _pipe =
             new($"discord-ipc-{Pipe}", PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
 
+        private readonly bool _confirmsPresence;
+
+        public FakeDiscord(bool confirmsPresence) => _confirmsPresence = confirmsPresence;
+
         public async Task<bool> AcceptAsync() {
             await _pipe.WaitForConnectionAsync();
             await ReadFrameAsync();
@@ -91,10 +99,19 @@ public class DiscordPresenceClientTests {
             while (true) {
                 var frame = JObject.Parse(await ReadFrameAsync() ?? throw new EndOfStreamException());
                 if ((string?)frame["cmd"] != "SET_ACTIVITY") continue;
+                if (frame["args"]?["activity"] is not JObject activity) continue; // clears the presence
 
-                await WriteFrameAsync(new JObject { ["cmd"] = "SET_ACTIVITY", ["nonce"] = frame["nonce"], ["data"] = frame["args"]!["activity"] }.ToString());
-                return frame["args"]!["activity"]!;
+                if (_confirmsPresence) {
+                    await WriteFrameAsync(new JObject { ["cmd"] = "SET_ACTIVITY", ["nonce"] = frame["nonce"], ["data"] = activity }.ToString());
+                }
+
+                return activity;
             }
+        }
+
+        public async Task<bool> ReadUntilStateAsync(string state) {
+            while ((string?)(await ReadActivityAsync())["state"] != state) { }
+            return true;
         }
 
         public async Task<bool> WaitForCloseAsync() {

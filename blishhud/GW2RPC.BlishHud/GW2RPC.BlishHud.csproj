@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <RootNamespace>Gw2Rpc.BlishHud</RootNamespace>
     <AssemblyName>GW2RPC.BlishHud</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <DebugType>portable</DebugType>
   </PropertyGroup>
 
