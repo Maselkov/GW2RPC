@@ -1,0 +1,26 @@
+{
+  "name": "GW2RPC - Discord Rich Presence",
+  "version": "0.1.0",
+  "namespace": "gw2rpc.richpresence",
+  "package": "GW2RPC.BlishHud.dll",
+  "manifest_version": 1,
+  "description": "Shows your character, map, closest point of interest and current raid or fractal boss on Discord. Can announce on Discord when you tag up.",
+  "dependencies": {
+    "bh.blishhud": ">=1.2.0"
+  },
+  "url": "https://gw2rpc.info",
+  "contributors": [
+    { "name": "Maselkov", "url": "https://github.com/Maselkov" },
+    { "name": "N1tR0" }
+  ],
+  "api_permissions": {
+    "account": {
+      "optional": true,
+      "details": "Shows your region (NA or EU). Also needed for the guild tag."
+    },
+    "characters": {
+      "optional": true,
+      "details": "Shows the tag of the guild your character represents."
+    }
+  }
+}
