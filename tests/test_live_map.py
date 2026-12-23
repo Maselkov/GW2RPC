@@ -23,9 +23,11 @@ class FakeSession:
     def __init__(self):
         self.headers = {}
         self.requests = []
-        self.status = {"GET": 200, "POST": 204, "DELETE": 204}
+        self.status = {"GET": 200, "POST": 204, "LEAVE": 204}
 
     def request(self, method, url, json=None, timeout=None):
+        if url.endswith("/leave"):
+            method = "LEAVE"
         self.requests.append((method, json))
         response = requests.Response()
         response.status_code = self.status[method]
@@ -69,7 +71,7 @@ class LiveMapTest(unittest.TestCase):
         sent = [body for method, body in self.session.requests if method == "POST"]
         self.assertEqual([body.get("name") for body in sent], [None, "Logan Thackeray", None])
         self.assertEqual(len({body["id"] for body in sent}), 3)
-        self.assertEqual(self.session.methods(), ["GET", "POST", "DELETE", "POST", "DELETE", "POST"])
+        self.assertEqual(self.session.methods(), ["GET", "POST", "LEAVE", "POST", "LEAVE", "POST"])
 
     def test_sends_every_ten_seconds(self):
         for second in range(60):
@@ -80,13 +82,13 @@ class LiveMapTest(unittest.TestCase):
         self.update(QUEENSDALE, True)
         for _ in range(50):
             self.update(QUEENSDALE, False)
-        self.assertEqual(self.session.methods(), ["GET", "POST", "DELETE"])
+        self.assertEqual(self.session.methods(), ["GET", "POST", "LEAVE"])
 
     def test_entering_wvw_removes_the_player_at_once(self):
         self.sharer.share(QUEENSDALE, 1000)
         for second in range(1, 60):
             self.sharer.share({**QUEENSDALE, "map": 38, "region": 7}, 1000 + second)
-        self.assertEqual(self.session.methods(), ["GET", "POST", "DELETE"])
+        self.assertEqual(self.session.methods(), ["GET", "POST", "LEAVE"])
 
     def test_never_shares_from_other_maps(self):
         for map_id, region in ((38, 7), (15, 7), (1062, 10), (350, 2), (1215, 12)):
@@ -109,19 +111,19 @@ class LiveMapTest(unittest.TestCase):
 
     def test_keeps_trying_to_leave(self):
         self.sharer.share(QUEENSDALE, 1000)
-        self.session.status["DELETE"] = 502
+        self.session.status["LEAVE"] = 502
         for second in range(1, 10):
             self.sharer.stop(1000 + second)
         self.assertTrue(self.sharer.is_sharing)
-        self.assertEqual(self.session.methods().count("DELETE"), 3)
-        self.session.status["DELETE"] = 204
+        self.assertEqual(self.session.methods().count("LEAVE"), 3)
+        self.session.status["LEAVE"] = 204
         self.sharer.stop(1010)
         self.assertFalse(self.sharer.is_sharing)
 
     def test_leaves_when_the_client_exits(self):
         self.update(QUEENSDALE, True)
         self.sharer.close()
-        self.assertEqual(self.session.methods()[-1], "DELETE")
+        self.assertEqual(self.session.methods()[-1], "LEAVE")
 
 
 if __name__ == "__main__":

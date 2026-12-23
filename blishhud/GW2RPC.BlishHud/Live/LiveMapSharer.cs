@@ -25,6 +25,7 @@ namespace Gw2Rpc.BlishHud.Live;
 public sealed class LiveMapSharer {
 
     private const string PositionUrl = "https://gw2rpc.info/api/live/position";
+    private const string LeaveUrl    = "https://gw2rpc.info/api/live/leave";
     private const string MapsUrl     = "https://gw2rpc.info/data/live-maps.json";
 
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(10);
@@ -98,26 +99,24 @@ public sealed class LiveMapSharer {
         };
         if (name is not null) content["name"] = name;
 
-        await SendAsync(HttpMethod.Post, content, cancellation).ConfigureAwait(false);
+        await SendAsync(PositionUrl, content, cancellation).ConfigureAwait(false);
     }
 
     /// <summary>Removes the player from the map. Does nothing if they are not on it.</summary>
     public async Task StopAsync(DateTime now, CancellationToken cancellation) {
         if (_id is null || now < _nextStop) return;
 
-        bool isGone = await SendAsync(HttpMethod.Delete, new { id = _id }, cancellation).ConfigureAwait(false);
+        bool isGone = await SendAsync(LeaveUrl, new { id = _id }, cancellation).ConfigureAwait(false);
 
         // If the server could not be reached, try again until it has forgotten the player anyway.
         if (isGone || now - _lastShared >= ServerTimeout) _id = null;
         else _nextStop = now + StopRetryDelay;
     }
 
-    private async Task<bool> SendAsync(HttpMethod method, object content, CancellationToken cancellation) {
+    private async Task<bool> SendAsync(string url, object content, CancellationToken cancellation) {
         try {
-            using var request = new HttpRequestMessage(method, PositionUrl) {
-                Content = new StringContent(JsonConvert.SerializeObject(content), Encoding.UTF8, "application/json")
-            };
-            using var response = await _http.SendAsync(request, cancellation).ConfigureAwait(false);
+            using var request = new StringContent(JsonConvert.SerializeObject(content), Encoding.UTF8, "application/json");
+            using var response = await _http.PostAsync(url, request, cancellation).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
 
             _hasFailed = false;

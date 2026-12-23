@@ -65,7 +65,7 @@ public class LiveMapSharerTests {
         await Share(1, showsName: true);
         await Share(2);
 
-        Assert.Equal(new[] { "GET", "POST", "DELETE", "POST", "DELETE", "POST" }, _server.Requests.Select(r => r.Method));
+        Assert.Equal(new[] { "GET", "POST", "LEAVE", "POST", "LEAVE", "POST" }, _server.Requests.Select(r => r.Method));
         Assert.Equal(new[] { null, "Logan Thackeray", null }, _server.Positions.Select(body => (string?)JObject.Parse(body)["name"]));
         Assert.Equal(3, _server.Positions.Select(body => (string?)JObject.Parse(body)["id"]).Distinct().Count());
     }
@@ -82,7 +82,7 @@ public class LiveMapSharerTests {
         await Stop(1);
         for (int second = 2; second < 200; second++) await Stop(second);
 
-        Assert.Equal(new[] { "GET", "POST", "DELETE" }, _server.Requests.Select(r => r.Method));
+        Assert.Equal(new[] { "GET", "POST", "LEAVE" }, _server.Requests.Select(r => r.Method));
         Assert.False(_sharer.IsSharing);
     }
 
@@ -91,7 +91,7 @@ public class LiveMapSharerTests {
         await Share(0);
         for (int second = 1; second < 60; second++) await Share(second, Wvw);
 
-        Assert.Equal(new[] { "GET", "POST", "DELETE" }, _server.Requests.Select(r => r.Method));
+        Assert.Equal(new[] { "GET", "POST", "LEAVE" }, _server.Requests.Select(r => r.Method));
     }
 
     [Theory]
@@ -136,12 +136,12 @@ public class LiveMapSharerTests {
         _server.LeaveStatus = HttpStatusCode.BadGateway;
         for (int second = 1; second < 10; second++) await Stop(second);
         Assert.True(_sharer.IsSharing);
-        Assert.Equal(3, _server.Requests.Count(r => r.Method == "DELETE"));
+        Assert.Equal(3, _server.Requests.Count(r => r.Method == "LEAVE"));
 
         _server.LeaveStatus = HttpStatusCode.NoContent;
         for (int second = 10; second < 20; second++) await Stop(second);
         Assert.False(_sharer.IsSharing);
-        Assert.Equal(4, _server.Requests.Count(r => r.Method == "DELETE"));
+        Assert.Equal(4, _server.Requests.Count(r => r.Method == "LEAVE"));
     }
 
     private sealed class FakeServer : HttpMessageHandler {
@@ -154,11 +154,12 @@ public class LiveMapSharerTests {
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) {
             string body = request.Content is null ? "" : await request.Content.ReadAsStringAsync();
-            Requests.Add((request.Method.Method, request.RequestUri.ToString(), body));
+            string action = request.RequestUri.AbsolutePath.EndsWith("/leave") ? "LEAVE" : request.Method.Method;
+            Requests.Add((action, request.RequestUri.ToString(), body));
 
-            return request.Method.Method switch {
+            return action switch {
                 "GET"    => new HttpResponseMessage(MapsStatus) { Content = new StringContent(@"{ ""15"": { ""name"": ""Queensdale"", ""rect"": [0, 0, 1, 1] } }") },
-                "DELETE" => new HttpResponseMessage(LeaveStatus),
+                "LEAVE" => new HttpResponseMessage(LeaveStatus),
                 _        => new HttpResponseMessage(HttpStatusCode.NoContent)
             };
         }

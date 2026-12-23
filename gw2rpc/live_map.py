@@ -17,6 +17,7 @@ import requests
 log = logging.getLogger()
 
 POSITION_URL = "https://gw2rpc.info/api/live/position"
+LEAVE_URL = "https://gw2rpc.info/api/live/leave"
 MAPS_URL = "https://gw2rpc.info/data/live-maps.json"
 
 INTERVAL = 10
@@ -114,22 +115,22 @@ class LiveMapSharer:
         }
         if name:
             content["name"] = name
-        self._send("POST", content)
+        self._send(POSITION_URL, content)
 
     def stop(self, now):
         """Removes the player from the map. Does nothing if they are not on it"""
         if not self.is_sharing or now < self._next_stop:
             return
-        is_gone = self._send("DELETE", {"id": self._id})
+        is_gone = self._send(LEAVE_URL, {"id": self._id})
         # If the server could not be reached, try again until it has forgotten the player anyway
         if is_gone or now - self._last_shared >= SERVER_TIMEOUT:
             self._id = None
         else:
             self._next_stop = now + STOP_RETRY_DELAY
 
-    def _send(self, method, content):
+    def _send(self, url, content):
         try:
-            self._session.request(method, POSITION_URL, json=content, timeout=REQUEST_TIMEOUT).raise_for_status()
+            self._session.request("POST", url, json=content, timeout=REQUEST_TIMEOUT).raise_for_status()
             self._has_failed = False
             return True
         except requests.RequestException as e:
