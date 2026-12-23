@@ -51,32 +51,22 @@ The guild tag and region need a [Guild Wars 2 API key](https://account.arena.net
 
 ## Which version is for me?
 
-GW2RPC comes in three versions that show the same status: a program of its own, a module for [Blish HUD](https://blishhud.com) and an addon for [Raidcore Nexus](https://raidcore.gg/Nexus). Use only **one of them** at once.
+GW2RPC comes in three versions that show the same status: a module for [Blish HUD](https://blishhud.com), an addon for [Raidcore Nexus](https://raidcore.gg/Nexus) and a program of its own. Use only **one of them** at once.
 
-| | Standalone client | Blish HUD module | Raidcore Nexus addon |
+| | Blish HUD module | Raidcore Nexus addon | Standalone client |
 |---|---|---|---|
-| **Best if you** | want nothing but the Discord status | already use Blish HUD | already use Nexus, or play on Linux |
-| **Runs as** | its own program in the system tray | part of Blish HUD | part of the game |
-| **Settings** | `config.ini` | in Blish HUD, applied right away | in Nexus, applied right away |
-| **API keys** | `config.ini` | managed by Blish HUD | in the addon's settings |
-| **Several games at once** | follows the game you are using | follows the game Blish HUD is attached to | each game has its own |
-| **Live map** | tray menu or `config.ini` | in the module's settings, with a hotkey to stop | in the addon's options |
-| **Party or squad size** | – | – | with the addon [RealTime API](https://raidcore.gg/gw2/addons/rtapi) |
-| **Updates** | tells you about them | by hand | by itself |
+| **Best if you** | already use Blish HUD | already use Nexus, or play on Linux | use neither of them |
+| **Runs as** | part of Blish HUD | part of the game | its own program in the system tray |
+| **Settings** | in Blish HUD, applied right away | in Nexus, applied right away | `config.ini` |
+| **API keys** | managed by Blish HUD | in the addon's settings | `config.ini` |
+| **Several games at once** | follows the game Blish HUD is attached to | each game has its own | follows the game you are using |
+| **Live map** | in the module's settings, with a hotkey to stop | in the addon's options | tray menu or `config.ini` |
+| **Party or squad size** | – | with the addon [RealTime API](https://raidcore.gg/gw2/addons/rtapi) | – |
+| **Updates** | by hand | by itself | tells you about them |
 
 ## Installation
 
 All versions need the [Discord desktop app](https://discord.com/download).
-
-### Standalone client
-
-1. Download and run the [installer](https://github.com/Maselkov/GW2RPC/releases/latest/download/gw2rpc_installer.exe). Alternatively, extract `gw2rpc.zip` from the [latest release](https://github.com/Maselkov/GW2RPC/releases/latest).
-2. Start `gw2rpc.exe`. It runs in your system tray and has to stay open for your status to work.
-3. *Optional:* enter your API key in the `config.ini` in the program's folder.
-
-**Starting it automatically:** `launch_gw2_with_rpc.exe` starts both the game and GW2RPC, so you can use it in place of your normal Guild Wars 2 shortcut. It has to be in `GW2FOLDER\addons\gw2rpc`. You can also add a shortcut to `gw2rpc.exe` to your autorun, so that it starts with Windows.
-
-**Updating:** run the new installer, or replace the files with those from the new `gw2rpc.zip`. To get the newest configuration file, delete your old one. It is created again at the next start.
 
 ### Blish HUD module
 
@@ -97,7 +87,7 @@ You need Blish HUD 1.2.0 or newer.
 
 You need [Raidcore Nexus](https://raidcore.gg/Nexus), which loads addons directly into the game. Our addon is new, so please [tell us](#questions) about any problems.
 
-1. Download `gw2rpc_nexus.dll` from the [addon releases](https://github.com/Maselkov/GW2RPC-Nexus/releases). If there is none yet, the first one is still being prepared.
+1. Download `gw2rpc_nexus.dll` from the [addon releases](https://github.com/Maselkov/GW2RPC-Nexus/releases).
 2. Move it to the `addons` folder inside your Guild Wars 2 folder.
 3. In the game, open Nexus and load **GW2RPC**. Your status appears on Discord within a few seconds.
 4. *Optional:* open the addon's options and enter an API key with the `account` and `characters` permissions to show your guild tag and region.
@@ -125,6 +115,16 @@ PROTON_DISCORD_BRIDGE=1 WINEDLLOVERRIDES="d3d11=n,b" %command%
 If you use the Flatpak version of Steam or Lutris, it also needs access to Discord's socket. See the page of rpc-bridge.
 
 The addon's options show whether it is connected to Discord.
+
+### Standalone client
+
+1. Download and run the [installer](https://github.com/Maselkov/GW2RPC/releases/latest/download/gw2rpc_installer.exe). Alternatively, extract `gw2rpc.zip` from the [latest release](https://github.com/Maselkov/GW2RPC/releases/latest).
+2. Start `gw2rpc.exe`. It runs in your system tray and has to stay open for your status to work.
+3. *Optional:* enter your API key in the `config.ini` in the program's folder.
+
+**Starting it automatically:** `launch_gw2_with_rpc.exe` starts both the game and GW2RPC, so you can use it in place of your normal Guild Wars 2 shortcut. It has to be in `GW2FOLDER\addons\gw2rpc`. You can also add a shortcut to `gw2rpc.exe` to your autorun, so that it starts with Windows.
+
+**Updating:** run the new installer, or replace the files with those from the new `gw2rpc.zip`. To get the newest configuration file, delete your old one. It is created again at the next start.
 
 ## Settings
 

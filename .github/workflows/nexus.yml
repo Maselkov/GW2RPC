@@ -89,7 +89,8 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           version="${TAG#nexus-v}"
-          cargo_version="$(sed -n 's/^version = "\(.*\)"/\1/p' nexus/Cargo.toml | head -n 1)"
+          # The file comes from Windows, so its lines end differently.
+          cargo_version="$(tr -d '\r' < nexus/Cargo.toml | sed -n 's/^version = "\(.*\)"/\1/p' | head -n 1)"
 
           if [ "$version" != "$cargo_version" ]; then
             echo "::error::The tag is for version $version, but Cargo.toml says $cargo_version."
