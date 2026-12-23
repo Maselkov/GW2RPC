@@ -72,6 +72,27 @@ impl Settings {
         fs::rename(temporary, path)
     }
 
+    /// Saves what was changed compared to `before`, and returns the result. Another game may have
+    /// changed the file in the meantime. Its changes are kept, so that nothing is turned on again
+    /// that was turned off there.
+    pub fn save_changes(&self, before: &Self, path: &Path) -> io::Result<Self> {
+        let mut result = match Self::load(path) {
+            Ok(saved) if path.exists() => serde_json::to_value(saved)?,
+            _ => serde_json::to_value(before)?,
+        };
+        let (before, after) = (serde_json::to_value(before)?, serde_json::to_value(self)?);
+
+        for (name, value) in after.as_object().into_iter().flatten() {
+            if before[name] != *value {
+                result[name] = value.clone();
+            }
+        }
+
+        let result: Self = serde_json::from_value(result)?;
+        result.save(path)?;
+        Ok(result)
+    }
+
     /// The API keys, without those that could not be sent at all.
     pub fn api_keys(&self) -> Vec<&str> {
         let is_plausible = |key: &&str| key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
@@ -128,6 +149,35 @@ mod tests {
         assert!(Settings::load(&path).is_err());
 
         fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn changes_of_another_game_are_kept() {
+        let path = env::temp_dir().join(format!("gw2rpc-merge-{}.json", std::process::id()));
+        let sharing = Settings {
+            share_position: true,
+            ..Settings::default()
+        };
+        sharing.save(&path).unwrap();
+
+        // Two games have loaded the same settings. The first one stops sharing.
+        let mut first = sharing.clone();
+        first.share_position = false;
+        first.save_changes(&sharing, &path).unwrap();
+
+        // The second one still has the old state and changes something else.
+        let mut second = sharing.clone();
+        second.show_mount = false;
+        let result = second.save_changes(&sharing, &path).unwrap();
+
+        assert!(!result.share_position && !result.show_mount);
+        assert_eq!(Settings::load(&path).unwrap(), result);
+        fs::remove_file(&path).unwrap();
+
+        // Without a file, all settings are kept.
+        let result = second.save_changes(&sharing, &path).unwrap();
+        assert_eq!(result, second);
+        fs::remove_file(&path).unwrap();
     }
 
     #[test]

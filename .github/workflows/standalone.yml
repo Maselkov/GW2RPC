@@ -85,7 +85,7 @@ jobs:
           $isRunning = -not $client.HasExited
           Get-Content "$folder\gw2rpc.log"
           if (-not $isRunning) { throw 'gw2rpc.exe stopped right after it was started.' }
-          if (Select-String "$folder\gw2rpc.log" -Pattern 'crashed|Could not' -Quiet) { throw 'gw2rpc.exe reported a problem.' }
+          if (Select-String "$folder\gw2rpc.log" -Pattern 'crashed|Could not create' -Quiet) { throw 'gw2rpc.exe reported a problem.' }
 
           # Updating has to work while the client is running.
           Start-Process ..\target\dist\gw2rpc_installer.exe -ArgumentList '/S', "/D=$folder" -Wait

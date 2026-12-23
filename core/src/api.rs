@@ -276,7 +276,10 @@ impl AccountService {
         let core: ApiCharacter = match fetch(http, &path, Some(key)) {
             Ok(core) => core,
             Err(HttpError::Status(403)) => return Ok((details, ApiKeyStatus::MissingCharacters)),
-            Err(HttpError::Status(404)) => return Ok((details, ApiKeyStatus::OtherAccount)),
+            // The region is that of another account as well.
+            Err(HttpError::Status(404)) => {
+                return Ok((AccountDetails::default(), ApiKeyStatus::OtherAccount));
+            }
             Err(e) => return Err(e),
         };
 
@@ -477,7 +480,7 @@ mod tests {
                 Ok(r#"{"world":1001}"#),
                 Err(HttpError::Status(404)),
                 ApiKeyStatus::OtherAccount,
-                Some("NA"),
+                None,
             ),
             (
                 Ok(r#"{"world":1001}"#),
