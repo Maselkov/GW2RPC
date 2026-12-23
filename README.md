@@ -93,12 +93,15 @@ You need Blish HUD 1.2.0 or newer.
 
 You need [Nexus](https://raidcore.gg/Nexus). The addon is new, so please [tell us](#questions) about any problems.
 
-1. Download `gw2rpc_nexus.dll` from the [addon releases](https://github.com/Maselkov/GW2RPC/releases?q=nexus).
+1. Download `gw2rpc_nexus.dll` from the [addon releases](https://github.com/Maselkov/GW2RPC-Nexus/releases/latest).
 2. Move it to the `addons` folder inside your Guild Wars 2 folder.
 3. In the game, open Nexus and load **GW2RPC**. Your status appears on Discord within a few seconds.
 4. *Optional:* open the addon's options and enter an API key with the `account` and `characters` permissions to show your guild tag and region.
 
-**Updating:** replace the `.dll` file with the new one.
+> [!IMPORTANT]
+> Only one addon or program can show your Discord status. If you use Discordant for its voice overlay, turn off its Rich Presence. Also turn off GW2WvWPresence or any other addon that shows a status.
+
+**Updating:** Nexus updates the addon by itself.
 
 The settings are stored in `addons\GW2RPC\settings.json`. This file contains your API key and webhook URLs, so do not share it.
 
@@ -121,7 +124,7 @@ The addon's options show whether it is connected to Discord.
 
 ## Settings
 
-All versions have the same options. In the standalone client they are in `config.ini`, in Blish HUD on the module's page, and in Nexus in the addon's options, with the same names as in Blish HUD.
+All versions share these options. In the standalone client they are in `config.ini`, in Blish HUD on the module's page, and in Nexus in the addon's options, with the same names as in Blish HUD.
 
 | Blish HUD | Default | `config.ini` | What it does |
 |---|:---:|---|---|
@@ -141,6 +144,13 @@ All versions have the same options. In the standalone client they are in `config
 
 ¹ Works the other way round in `config.ini`: `True` turns the feature off.<br>
 ² Currently has no effect in the standalone client, which does not show the button.
+
+The Nexus addon has two more:
+
+| Nexus | Default | What it does |
+|---|:---:|---|
+| Show my status on Discord | On | Turn off to hide your status. The raid announcer keeps working. |
+| Show party or squad size | On | Shows how many players are in your group, such as "3 of 5". Needs the Nexus addon [RealTime API](https://raidcore.gg/gw2/addons/rtapi). |
 
 If you switch to the module, your `config.ini` is not imported. `APIKey`, `CloseWithGw2` and `LogLevel` have no counterpart there, because Blish HUD takes care of them.
 
@@ -288,7 +298,9 @@ GitHub Actions builds and tests every change to the addon and attaches the `.dll
    git push origin nexus-v0.1.0
    ```
 
-This creates a GitHub release that is not marked as "latest", for the same reason as with the Blish HUD module. For that reason, Nexus also cannot update the addon from GitHub by itself.
+This creates the release `v0.1.0` in [GW2RPC-Nexus](https://github.com/Maselkov/GW2RPC-Nexus), a repository that has nothing but the releases of the addon. Nexus looks there for updates. It picks the release with the highest version, which would always be the standalone client in this repository.
+
+The workflow needs the secret `NEXUS_RELEASE_TOKEN` in this repository: a [fine-grained token](https://github.com/settings/personal-access-tokens/new) that has access to only `GW2RPC-Nexus`, with read and write permission for *Contents*. Replace it before it expires.
 
 The addon contains the module's `Data\registry.json` as a fallback. The bindings for Nexus, [nexus-rs](https://github.com/Zerthox/nexus-rs), are pinned to a commit in `Cargo.toml`. A new version of them may be needed when Nexus changes its addon API or ImGui.
 

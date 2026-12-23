@@ -2,7 +2,7 @@
 
 use crate::{
     discord::{DiscordClient, pipe},
-    game::{GameSnapshot, Position},
+    game::{GameSnapshot, Group, GroupKind, Position},
     http::HttpClient,
     options,
     settings::Settings,
@@ -13,6 +13,7 @@ use nexus::{
     data_link::{NexusLink, get_mumble_link},
     gui::{RenderType, register_render, render},
     paths::get_addon_dir,
+    rtapi::{GroupType, RealTimeApi},
 };
 use serde::Deserialize;
 use std::{
@@ -37,8 +38,10 @@ nexus::export! {
     load,
     unload,
     flags: AddonFlags::None,
-    // The latest GitHub release is always the standalone client, so Nexus must not look there.
-    provider: UpdateProvider::None,
+    provider: UpdateProvider::GitHub,
+    // Only has releases of this addon. Nexus picks the highest version, which would be the
+    // standalone client in the main repository.
+    update_link: "https://github.com/Maselkov/GW2RPC-Nexus",
 }
 
 /// What the options, the worker and Nexus' callbacks share.
@@ -234,5 +237,23 @@ fn capture_game() -> serde_json::Result<Option<GameSnapshot>> {
             north: z,
             height: y,
         },
+        group: capture_group(),
     }))
+}
+
+/// Reads the party or squad. Only the optional addon RealTime API knows it.
+fn capture_group() -> Option<Group> {
+    let group = RealTimeApi::get()?.read_group()?;
+
+    let kind = match group.group_type.ok()? {
+        GroupType::None => return None,
+        GroupType::Party => GroupKind::Party,
+        GroupType::RaidSquad => GroupKind::RaidSquad,
+        GroupType::Squad => GroupKind::Squad,
+    };
+
+    Some(Group {
+        kind,
+        size: group.group_member_count,
+    })
 }

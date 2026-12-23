@@ -89,6 +89,13 @@ impl DiscordClient {
         }
     }
 
+    /// Removes the presence. Discord does so by itself once the connection is closed.
+    pub fn hide(&mut self) {
+        self.session = None;
+        self.last_sent = None;
+        self.retry_at = None;
+    }
+
     fn open(&mut self, now: Instant) {
         if self.retry_at.is_some_and(|at| now < at) {
             return;
@@ -256,6 +263,11 @@ fn to_activity(presence: &Presence) -> Value {
         activity["timestamps"] = json!({ "start": since_epoch.as_millis() as u64 });
     }
 
+    // Discord adds this to the state, such as "in Queensdale (3 of 5)".
+    if let Some(group) = presence.group {
+        activity["party"] = json!({ "size": [group.size, group.capacity()] });
+    }
+
     activity
 }
 
@@ -358,6 +370,7 @@ pub mod pipe {
 mod tests {
     use super::*;
     use crate::{
+        game::{Group, GroupKind},
         localization::{Language, Localizer},
         presence::copy_paste_link,
         test_data::queensdale,
@@ -480,6 +493,27 @@ mod tests {
     }
 
     #[test]
+    fn can_be_hidden_and_shown_again() {
+        let (discord, mut client) = setup();
+        let now = Instant::now();
+
+        discord.borrow_mut().answer(FRAME, ready());
+        client.show(&state("one"), now);
+        assert!(client.is_connected());
+        assert_eq!(Rc::strong_count(&discord), 3);
+
+        client.hide();
+        assert!(!client.is_connected());
+        assert_eq!(Rc::strong_count(&discord), 2); // the connection was closed
+
+        discord.borrow_mut().take_messages();
+        discord.borrow_mut().answer(FRAME, ready());
+        client.show(&state("one"), now);
+        assert!(client.is_connected());
+        assert_eq!(discord.borrow_mut().take_messages().len(), 2);
+    }
+
+    #[test]
     fn gives_up_on_a_silent_discord() {
         let (discord, mut client) = setup();
         let now = Instant::now();
@@ -539,6 +573,7 @@ mod tests {
         assert_eq!(activity["state"], "in character selection / loading screen");
         assert_eq!(activity.get("details"), None);
         assert_eq!(activity.get("timestamps"), None);
+        assert_eq!(activity.get("party"), None);
         assert_eq!(activity["buttons"].as_array().unwrap().len(), 1);
     }
 
@@ -549,6 +584,24 @@ mod tests {
             ..Presence::default()
         };
         assert_eq!(to_activity(&presence)["timestamps"]["start"], 1500);
+    }
+
+    #[test]
+    fn group_size_comes_with_its_limit() {
+        for (kind, capacity) in [
+            (GroupKind::Party, 5),
+            (GroupKind::RaidSquad, 10),
+            (GroupKind::Squad, 50),
+        ] {
+            let presence = Presence {
+                group: Some(Group { kind, size: 3 }),
+                ..Presence::default()
+            };
+            assert_eq!(
+                to_activity(&presence)["party"]["size"],
+                json!([3, capacity])
+            );
+        }
     }
 
     #[test]

@@ -21,7 +21,7 @@ ureq = "3.6"
 
 [target.'cfg(windows)'.dependencies]
 # Pinned, because recent versions are not tagged.
-nexus = { git = "https://github.com/zerthox/nexus-rs", rev = "e803c9c1", default-features = false, features = ["log", "mumble", "panic"] }
+nexus = { git = "https://github.com/zerthox/nexus-rs", rev = "e803c9c1", default-features = false, features = ["log", "mumble", "panic", "rtapi"] }
 
 [target.'cfg(windows)'.dependencies.windows]
 version = "0.62"
