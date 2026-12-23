@@ -101,20 +101,34 @@ The settings are stored in `addons\GW2RPC\settings.json`. This file contains you
 
 #### Linux
 
-The same `.dll` works with Proton and Wine, but Discord cannot be reached from there directly. [rpc-bridge](https://github.com/enderice2/rpc-bridge) connects the two:
+The same `.dll` works with Proton. Discord cannot be reached from there directly, but the bridge to it is built into **GE-Proton 11-1 or newer** and recent versions of Proton-CachyOS. You can install GE-Proton with [ProtonUp-Qt](https://github.com/DavidoTek/ProtonUp-Qt).
 
-- **GE-Proton 11-1 or newer, or a recent Proton-CachyOS:** the bridge is built in. Add `PROTON_DISCORD_BRIDGE=1` to the launch options of the game.
-- **Anything else:** install the bridge as described on its page.
+**Lutris:** right-click the game, click **Configure** and turn on **Advanced**.
 
-In Steam, the launch options could look like this. The second part is for Nexus itself, and recent versions of Proton often work without it.
+1. *Runner options:* choose GE-Proton as the Wine version.
+2. *System options:* add two environment variables:
 
-```
-PROTON_DISCORD_BRIDGE=1 WINEDLLOVERRIDES="d3d11=n,b" %command%
-```
+   | Key | Value |
+   |---|---|
+   | `PROTON_DISCORD_BRIDGE` | `1` |
+   | `WINEDLLOVERRIDES` | `d3d11=n,b` |
 
-If you use the Flatpak version of Steam or Lutris, it also needs access to Discord's socket. See the page of rpc-bridge.
+**Steam:** open the properties of the game.
 
-The addon's options show whether it is connected to Discord.
+1. *Compatibility:* choose GE-Proton.
+2. *Launch options:*
+
+   ```
+   PROTON_DISCORD_BRIDGE=1 WINEDLLOVERRIDES="d3d11=n,b" %command%
+   ```
+
+The first variable turns on the bridge, the second one lets the game load Nexus. Start Discord before the game.
+
+**Not connected?** The addon's options show whether it has found Discord. If it has not:
+
+- Lutris or Steam from Flatpak needs access to Discord, for example with `flatpak override --user --filesystem=xdg-run/discord-ipc-0 net.lutris.Lutris`.
+- Discord from Snap can be out of reach for the bridge. Try the `.deb` from [Discord's website](https://discord.com/download) instead.
+- With another version of Wine or Proton, install [rpc-bridge](https://github.com/EnderIce2/rpc-bridge) as described on its page.
 
 ### Standalone client
 
