@@ -1,0 +1,89 @@
+name: Standalone client
+
+# Builds the standalone client on every change to it. Pushing a tag such as "v2.56" also
+# publishes a GitHub release with the installer and the zip file.
+on:
+  push:
+    branches: [master]
+    tags: ["v[0-9]+.[0-9]+*"]
+    paths: ["gw2rpc/**", "tests/**", "locales/**", "lib/**", "dist/**", "Tools/**", "*.py", "*.txt", "*.ini", "*.ico", "gw2rpc.spec", "build.ps1", ".github/workflows/standalone.yml"]
+  pull_request:
+    paths: ["gw2rpc/**", "tests/**", "locales/**", "lib/**", "dist/**", "Tools/**", "*.py", "*.txt", "*.ini", "*.ico", "gw2rpc.spec", "build.ps1", ".github/workflows/standalone.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install NSIS
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --yes --no-progress }
+
+      - name: Check the version
+        if: github.ref_type == 'tag'
+        run: |
+          $version = [regex]::Match((Get-Content gw2rpc/gw2rpc.py -Raw), '(?m)^VERSION = ([\d.]+)').Groups[1].Value
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "The tag is $env:GITHUB_REF_NAME, but VERSION in gw2rpc/gw2rpc.py is $version." }
+
+      - name: Build
+        run: ./build.ps1
+
+      - name: Test
+        run: python -m unittest discover tests
+
+      - name: Install it and start it
+        run: |
+          $folder = "$env:RUNNER_TEMP\GW2RPC"
+          Start-Process dist/gw2rpc_installer.exe -ArgumentList '/S', "/D=$folder" -Wait
+          foreach ($file in 'gw2rpc.exe', 'Launch_GW2_with_RPC.exe', 'config.ini', 'uninstall.exe') {
+            if (-not (Test-Path "$folder\$file")) { throw "The installer did not install $file." }
+          }
+
+          $client = Start-Process "$folder\gw2rpc.exe" -WorkingDirectory $folder -PassThru
+          Start-Sleep 20
+          $isRunning = -not $client.HasExited
+          Stop-Process -Name gw2rpc -Force -ErrorAction SilentlyContinue
+          if (Test-Path "$folder\gw2rpc.log") { Get-Content "$folder\gw2rpc.log" }
+          if (-not $isRunning) { throw 'gw2rpc.exe stopped right after it was started.' }
+          if (Select-String -Path "$folder\gw2rpc.log" -Pattern 'has crashed' -Quiet) { throw 'gw2rpc.exe has crashed.' }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: standalone
+          path: |
+            dist/gw2rpc.zip
+            dist/gw2rpc_installer.exe
+          if-no-files-found: error
+
+  release:
+    name: Release
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: standalone
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # The website and the readme link to the files of the latest release.
+          gh release create "$TAG" gw2rpc.zip gw2rpc_installer.exe --verify-tag --latest --title "$TAG" --generate-notes

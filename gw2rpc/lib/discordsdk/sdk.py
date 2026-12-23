@@ -17,8 +17,9 @@ if not _is_dsdk_doc_run:
             dll = ctypes.CDLL(os.path.abspath("lib/discord_game_sdk.so"))
         else:
             ctypes.windll.kernel32.SetDllDirectoryW(None)
-            #dll = ctypes.CDLL(os.path.abspath("lib/discord_game_sdk"))
-            dll = ctypes.CDLL('discord_game_sdk.dll')
+            # Next to the program's files in the finished exe, in lib/ during development
+            _base_path = getattr(sys, "_MEIPASS", os.path.abspath("."))
+            dll = ctypes.CDLL(os.path.join(_base_path, "lib", "discord_game_sdk.dll"))
     except FileNotFoundError:
         raise FileNotFoundError("Could not locate Discord's SDK DLLs. Check that they are in the /lib directory relative to the folder that the program is executed from.")  # noqa: E501
 

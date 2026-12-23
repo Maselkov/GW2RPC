@@ -203,7 +203,7 @@ Tell us on our [Discord server](https://discord.gg/SSqkNrM) or [open an issue](h
 
 The standalone client is written in Python (`gw2rpc`), the Blish HUD module in C# (`blishhud`). Both share the same Discord application, the translations in `locales`, and the registry of maps and bosses on gw2rpc.info.
 
-**Standalone client:** see the [build instructions](BUILD.md).
+**Standalone client:** see [how to build and release it](BUILD.md).
 
 <details>
 <summary><b>Blish HUD module: building</b></summary>

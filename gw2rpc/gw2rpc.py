@@ -27,7 +27,7 @@ import sys
 import os
 def resource_path(relative_path):
     """ Get absolute path to resource, works for dev and for PyInstaller """
-    base_path = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
+    base_path = getattr(sys, '_MEIPASS', os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     return os.path.join(base_path, relative_path)
 
 VERSION = 2.55
@@ -40,9 +40,7 @@ GW2RPC_APP_ID = "385475290614464513"
 log = logging.getLogger()
 log.setLevel(config.log_level)
 
-# First one only for building
-locales_path = resource_path("./locales")
-#locales_path = resource_path("../locales")
+locales_path = resource_path("locales")
 
 lang = gettext.translation('base', localedir=locales_path, languages=[config.lang])
 lang.install()

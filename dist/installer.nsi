@@ -6,7 +6,7 @@
 ; The name of the installer
 Name "GW2RPC"
 
-; The file to write
+; The file to write. Everything it contains is prepared by build.ps1
 OutFile "gw2rpc_installer.exe"
 
 ; Request application privileges for Windows Vista and higher

@@ -5,7 +5,7 @@ import subprocess
 rpc_path = "gw2rpc.exe"
 gw2_64_path = "../../Gw2-64.exe"
 gw2_path = "../../Gw2.exe"
-tasklist = subprocess.check_output(['tasklist'], shell=True)
+tasklist = subprocess.check_output(['tasklist'], shell=True, stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def Mbox(title, text, style):
@@ -23,7 +23,7 @@ def check_gw():
             print("Started 32")
     else:
         Mbox('Error', 'Gw2 not found. Please move the RPC files into '
-             'addons\RPC\ in your GW2 installation folder.', 0)
+             'addons\\gw2rpc\\ in your GW2 installation folder.', 0)
 
 
 def check_rpc():
@@ -33,7 +33,7 @@ def check_rpc():
             print("Started rpc")
     else:
         Mbox('Error', 'gw2rpc.exe not found. Please move the RPC files into '
-             'addons\RPC\ in your GW2 installation folder.', 0)
+             'addons\\gw2rpc\\ in your GW2 installation folder.', 0)
 
 
 if __name__ == "__main__":
