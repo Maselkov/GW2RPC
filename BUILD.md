@@ -20,7 +20,7 @@ This creates a GitHub release with `gw2rpc_installer.exe` and `gw2rpc.zip`, and 
 
 ## Building on your own computer
 
-You need Windows, Python 3.11 and [NSIS](https://nsis.sourceforge.io/Download). Run in PowerShell:
+You need Windows, Python 3.13 and [NSIS](https://nsis.sourceforge.io/Download). Run in PowerShell:
 
 ```
 ./build.ps1

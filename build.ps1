@@ -3,7 +3,7 @@
 Builds the standalone client: gw2rpc.exe, the launcher, gw2rpc.zip and gw2rpc_installer.exe.
 
 .DESCRIPTION
-Needs Python 3.11 and NSIS (https://nsis.sourceforge.io). Everything ends up in the folder dist.
+Needs Python 3.13 and NSIS (https://nsis.sourceforge.io). Everything ends up in the folder dist.
 #>
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot

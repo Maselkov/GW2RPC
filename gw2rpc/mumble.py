@@ -115,7 +115,7 @@ class MumbleData:
 
         if process and self.last_server_ip:
             try:
-                for conn in process.connections():
+                for conn in process.net_connections():
                     if conn.status == 'ESTABLISHED' and conn.raddr.ip == self.last_server_ip:
                         break
                 else:

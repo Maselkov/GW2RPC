@@ -47,6 +47,9 @@ InstallDirRegKey HKLM "Software\GW2RPC" "Install_Dir"
 UninstPage uninstConfirm
 UninstPage instfiles
 
+; Has to come after the pages. Without it, their titles and texts are empty
+!insertmacro MUI_LANGUAGE "English"
+
 !define StrRep "!insertmacro StrRep"
 !macro StrRep output string old new
     Push `${string}`
