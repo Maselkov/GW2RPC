@@ -1,7 +1,14 @@
 //! Web requests that can be interrupted, for example when the addon is unloaded.
 
 use crate::transport::TcpConnector;
-use std::{fmt, time::Duration};
+use std::{
+    fmt,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
 use ureq::{
     Agent,
     config::Config,
@@ -50,7 +57,10 @@ pub trait Http {
 }
 
 #[derive(Clone)]
-pub struct HttpClient(Agent);
+pub struct HttpClient {
+    agent: Agent,
+    is_shut_down: Arc<AtomicBool>,
+}
 
 impl HttpClient {
     pub fn new(user_agent: &str) -> Self {
@@ -61,22 +71,26 @@ impl HttpClient {
             .user_agent(user_agent)
             .build();
 
-        Self(Agent::with_parts(
-            config,
-            TcpConnector.chain(RustlsConnector::default()),
-            SameThreadResolver::default(),
-        ))
+        let resolver = SameThreadResolver::default();
+        let is_shut_down = resolver.is_shut_down.clone();
+        let connector = TcpConnector.chain(RustlsConnector::default());
+
+        Self {
+            agent: Agent::with_parts(config, connector, resolver),
+            is_shut_down,
+        }
     }
 
     /// Interrupts the running request and prevents new ones, also those of clones.
     pub fn shut_down(self) {
-        self.0.shutdown();
+        self.is_shut_down.store(true, Ordering::Relaxed);
+        self.agent.shutdown();
     }
 }
 
 impl Http for HttpClient {
     fn get(&self, url: &str, api_key: Option<&str>) -> Result<String, HttpError> {
-        let mut request = self.0.get(url);
+        let mut request = self.agent.get(url);
         if let Some(key) = api_key {
             request = request.header("Authorization", format!("Bearer {key}"));
         }
@@ -85,7 +99,7 @@ impl Http for HttpClient {
     }
 
     fn post_json(&self, url: &str, body: &str) -> Result<(), HttpError> {
-        self.0
+        self.agent
             .post(url)
             .content_type("application/json")
             .send(body)?;
@@ -95,8 +109,13 @@ impl Http for HttpClient {
 
 /// Looks up names on the calling thread. With a timeout, ureq would do so on a thread that it
 /// never waits for. That thread would crash the game if the addon was unloaded in the meantime.
+///
+/// A running lookup cannot be interrupted, so at least no further one may start after the shutdown.
 #[derive(Debug, Default)]
-struct SameThreadResolver(DefaultResolver);
+struct SameThreadResolver {
+    resolver: DefaultResolver,
+    is_shut_down: Arc<AtomicBool>,
+}
 
 impl Resolver for SameThreadResolver {
     fn resolve(
@@ -105,12 +124,16 @@ impl Resolver for SameThreadResolver {
         config: &Config,
         timeout: NextTimeout,
     ) -> Result<ResolvedSocketAddrs, ureq::Error> {
+        if self.is_shut_down.load(Ordering::Relaxed) {
+            return Err(ureq::Error::HostNotFound);
+        }
+
         let without_timeout = NextTimeout {
             after: time::Duration::NotHappening,
             ..timeout
         };
 
-        self.0.resolve(uri, config, without_timeout)
+        self.resolver.resolve(uri, config, without_timeout)
     }
 }
 
@@ -211,6 +234,19 @@ mod tests {
             assert!(other.get(&url, None).is_err());
             assert!(started.elapsed() < Duration::from_secs(1), "{scheme}");
         }
+    }
+
+    #[test]
+    fn looks_up_no_names_after_the_shutdown() {
+        let resolver = SameThreadResolver::default();
+        let resolve = || {
+            let uri = Uri::from_static("http://localhost:80");
+            resolver.resolve(&uri, &Config::default(), NextTimeout::default())
+        };
+
+        assert!(resolve().is_ok());
+        resolver.is_shut_down.store(true, Ordering::Relaxed);
+        assert!(resolve().is_err());
     }
 
     #[test]

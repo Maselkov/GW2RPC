@@ -36,6 +36,7 @@ Your character, your map, the boss you are fighting: always up to date.</p>
 - 📍 **Closest point of interest:** shown when hovering over the map image, with a button that lets friends copy its chat code
 - 🐉 **Bosses:** the raid or fractal boss you are fighting, with its own artwork and timer
 - 🔷 **Commander tag:** when you are leading a squad
+- 👥 **Party or squad size:** such as "3 of 5", in the Nexus addon
 - ⚔️ **Combat:** when you are in a fight
 - 🌍 **Region:** NA or EU
 
@@ -50,16 +51,18 @@ The guild tag and region need a [Guild Wars 2 API key](https://account.arena.net
 
 ## Which version is for me?
 
-GW2RPC comes in three versions that show the same status. Use only **one of them** at once.
+GW2RPC comes in three versions that show the same status: a program of its own, a module for [Blish HUD](https://blishhud.com) and an addon for [Raidcore Nexus](https://raidcore.gg/Nexus). Use only **one of them** at once.
 
-| | Standalone client | Blish HUD module | Nexus addon |
+| | Standalone client | Blish HUD module | Raidcore Nexus addon |
 |---|---|---|---|
-| **Best if you** | want nothing but the Discord status | already use [Blish HUD](https://blishhud.com) | already use [Nexus](https://raidcore.gg/Nexus), or play on Linux |
+| **Best if you** | want nothing but the Discord status | already use Blish HUD | already use Nexus, or play on Linux |
 | **Runs as** | its own program in the system tray | part of Blish HUD | part of the game |
 | **Settings** | `config.ini` | in Blish HUD, applied right away | in Nexus, applied right away |
 | **API keys** | `config.ini` | managed by Blish HUD | in the addon's settings |
 | **Several games at once** | follows the game you are using | follows the game Blish HUD is attached to | each game has its own |
-| **Chat code button** | – | lets friends copy the closest point of interest | same as Blish HUD |
+| **Live map** | tray menu or `config.ini` | in the module's settings, with a hotkey to stop | in the addon's options |
+| **Party or squad size** | – | – | with the addon [RealTime API](https://raidcore.gg/gw2/addons/rtapi) |
+| **Updates** | tells you about them | by hand | by itself |
 
 ## Installation
 
@@ -90,11 +93,11 @@ You need Blish HUD 1.2.0 or newer.
 
 **Updating:** replace the `.bhm` file with the new one and restart Blish HUD.
 
-### Nexus addon
+### Raidcore Nexus addon
 
-You need [Nexus](https://raidcore.gg/Nexus). The addon is new, so please [tell us](#questions) about any problems.
+You need [Raidcore Nexus](https://raidcore.gg/Nexus), which loads addons directly into the game. Our addon is new, so please [tell us](#questions) about any problems.
 
-1. Download `gw2rpc_nexus.dll` from the [addon releases](https://github.com/Maselkov/GW2RPC-Nexus/releases/latest).
+1. Download `gw2rpc_nexus.dll` from the [addon releases](https://github.com/Maselkov/GW2RPC-Nexus/releases). If there is none yet, the first one is still being prepared.
 2. Move it to the `addons` folder inside your Guild Wars 2 folder.
 3. In the game, open Nexus and load **GW2RPC**. Your status appears on Discord within a few seconds.
 4. *Optional:* open the addon's options and enter an API key with the `account` and `characters` permissions to show your guild tag and region.
@@ -127,7 +130,7 @@ The addon's options show whether it is connected to Discord.
 
 All versions share these options. In the standalone client they are in `config.ini`, in Blish HUD on the module's page, and in Nexus in the addon's options, with the same names as in Blish HUD.
 
-| Blish HUD | Default | `config.ini` | What it does |
+| Blish HUD and Nexus | Default | `config.ini` | What it does |
 |---|:---:|---|---|
 | **Presence** | | **`[Settings]`** | |
 | Language | Same as Blish HUD (Nexus: English) | `Lang` | The language of your status |
@@ -141,7 +144,7 @@ All versions share these options. In the standalone client they are in `config.i
 | **Live map** | | **`[LiveMap]`** | |
 | Share my in-game position on the live map | **Off** | `SharePosition` | See [Live map](#live-map) |
 | Include my character name | **Off** | `ShareName` | Lets everyone search for you there |
-| Hotkey to stop sharing | None | – | Turns off sharing your in-game position. It never turns it on |
+| Hotkey to stop sharing | None | – | Only in Blish HUD. Turns off sharing your in-game position, and never turns it on |
 | **Raid announcer** | | **`[Webhooks]`** | |
 | Announce when I tag up | On | `AnnounceRaid` | Does nothing until you add a webhook |
 | Also announce in WvW | On | `DisableInWvW` ¹ | Turn off to only announce outside of WvW |
@@ -149,7 +152,7 @@ All versions share these options. In the standalone client they are in `config.i
 
 ¹ Works the other way round in `config.ini`: `True` turns the feature off.
 
-In Nexus, the hotkey is missing, but there are two more:
+Nexus has two more:
 
 | Nexus | Default | What it does |
 |---|:---:|---|
@@ -212,11 +215,11 @@ Keep the URL to yourself: anyone who has it can post to your channel.
 
 On [gw2rpc.info/map](https://gw2rpc.info/map) you can see where other players are exploring Tyria, and appear there yourself. It is about the position of your character in the game, never about where you really are. **This is off by default. As long as you do not turn it on, GW2RPC sends nothing to the map.**
 
-Turn on **Share my in-game position on the live map** in Blish HUD, or click **Share in-game position on gw2rpc.info/map** in the tray menu of the standalone client. The Nexus addon has the same option as Blish HUD.
+Turn on **Share my in-game position on the live map** in Blish HUD or Nexus, or click **Share in-game position on gw2rpc.info/map** in the tray menu of the standalone client.
 
 **What others can see then**
 
-- The position of your character in the game, about a minute late and rounded to about 30 metres in the game world
+- The position of your character in the game, about 30 seconds late and rounded to about 30 metres in the game world
 - Your specialization, your mount and whether you are a commander
 - Your character name, only if you turn that on as well
 
@@ -240,7 +243,7 @@ Tell us on our [Discord server](https://discord.gg/SSqkNrM) or [open an issue](h
 
 ## Development
 
-The standalone client (`client`) and the Nexus addon (`nexus`) are written in Rust and share most of their code (`core`). The Blish HUD module (`blishhud`) is written in C#. All of them use the same Discord application, the translations in `locales`, and the registry of maps and bosses on gw2rpc.info.
+The standalone client (`client`) and the Nexus addon (`nexus`) are written in Rust and share most of their code (`core`). The Blish HUD module (`blishhud`) is written in C#. All of them use the same Discord application, the translations in `locales` (`base.pot` is the template for a new language), and the registry of maps and bosses on gw2rpc.info.
 
 **Standalone client:** see [its readme](client/README.md).
 
@@ -344,4 +347,6 @@ This project is done in our free time by volunteers. If you want to support us, 
 
 [![Donate with PayPal](https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif)](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=UEBHM63V547KN)
 
-Licensed under the [GNU GPL v3](LICENSE). This is a fan project and not affiliated with ArenaNet or Discord.
+Licensed under the [GNU GPL v3](LICENSE). This is a fan project and not affiliated with ArenaNet, Discord, Blish HUD or Raidcore.
+
+<sub>© ArenaNet LLC. All rights reserved. NCSOFT, ArenaNet, Guild Wars, Guild Wars 2, GW2, Heart of Thorns, Path of Fire, End of Dragons, Secrets of the Obscure, Janthir Wilds, Visions of Eternity, and all associated logos, designs, and composite marks are trademarks or registered trademarks of NCSOFT Corporation. All other trademarks are the property of their respective owners.</sub>

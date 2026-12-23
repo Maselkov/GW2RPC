@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -14,15 +15,19 @@ namespace Gw2Rpc.BlishHud.Api;
 
 /// <summary>
 /// Provides maps and their points of interest from the public API. It uses its own client
-/// because the presence language can differ from Blish HUD's. Not safe for concurrent use.
+/// because the presence language can differ from Blish HUD's. Only <see cref="GetKnown"/> can
+/// be used at the same time as the other methods.
 /// </summary>
 public sealed class MapService : IDisposable {
 
     private static readonly Logger   Logger     = Logger.GetLogger<MapService>();
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(30);
 
-    private readonly Dictionary<Locale, Gw2Client>                                           _clients = new();
-    private readonly Dictionary<(Locale, int), (MapDetails Details, DateTime ExpiresAt)> _cache   = new();
+    private readonly Dictionary<Locale, Gw2Client>                                                 _clients = new();
+    private readonly ConcurrentDictionary<(Locale, int), (MapDetails Details, DateTime ExpiresAt)> _cache   = new();
+
+    /// <summary>The map, if it was loaded before. Makes no request.</summary>
+    public MapDetails? GetKnown(int mapId, Locale locale) => _cache.TryGetValue((locale, mapId), out var cached) ? cached.Details : null;
 
     public async Task<MapDetails> GetAsync(int mapId, Locale locale, CancellationToken cancellation) {
         if (_cache.TryGetValue((locale, mapId), out var cached) && DateTime.UtcNow < cached.ExpiresAt) return cached.Details;

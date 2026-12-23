@@ -20,7 +20,10 @@ namespace Gw2Rpc.BlishHud;
 public sealed record UpdateRequest(GameSnapshot? Game, PresenceOptions Options, AnnouncerOptions Announcer, Localizer Text,
                                    bool SharesPosition, bool SharesName);
 
-/// <summary>Brings Discord up to date with the game. Updates must not overlap.</summary>
+/// <summary>
+/// Brings Discord and the live map up to date with the game. Both can run at the same time, but
+/// neither may overlap with itself.
+/// </summary>
 public sealed class PresenceUpdater : IDisposable {
 
     private static readonly TimeSpan GoodbyeTimeout = TimeSpan.FromSeconds(2);
@@ -41,12 +44,33 @@ public sealed class PresenceUpdater : IDisposable {
         _liveMap   = new LiveMapSharer(http);
     }
 
-    public async Task UpdateAsync(UpdateRequest request) {
+    /// <param name="request">Null if the game is not running.</param>
+    public async Task UpdateLiveMapAsync(UpdateRequest? request) {
         try {
             var cancellation = _cancellation.Token;
 
-            // First of all, so that nothing below can delay it.
-            if (!request.SharesPosition) await _liveMap.StopAsync(DateTime.UtcNow, cancellation).ConfigureAwait(false);
+            if (request is not { SharesPosition: true }) {
+                await _liveMap.StopAsync(DateTime.UtcNow, cancellation).ConfigureAwait(false);
+            } else if (request.Game is { } game) {
+                // Uses only what is already known. Loading the map first could take so long that the
+                // player has turned sharing off again.
+                var map = _maps.GetKnown(game.MapId, request.Text.ApiLocale);
+                await _liveMap.ShareAsync(game, map, request.SharesName, DateTime.UtcNow, cancellation).ConfigureAwait(false);
+            }
+        } catch (OperationCanceledException) when (_cancellation.IsCancellationRequested) {
+            // The module is being unloaded.
+        }
+    }
+
+    /// <param name="request">Null if the game is not running.</param>
+    public async Task UpdateAsync(UpdateRequest? request) {
+        if (request is null) {
+            _discord.Hide();
+            return;
+        }
+
+        try {
+            var cancellation = _cancellation.Token;
 
             if (request.Game is not { } game) {
                 _discord.Show(PresenceComposer.NotInGame(request.Text));
@@ -54,8 +78,6 @@ public sealed class PresenceUpdater : IDisposable {
             }
 
             var map = await _maps.GetAsync(game.MapId, request.Text.ApiLocale, cancellation).ConfigureAwait(false);
-
-            if (request.SharesPosition) await _liveMap.ShareAsync(game, map, request.SharesName, DateTime.UtcNow, cancellation).ConfigureAwait(false);
 
             var account   = await _account.GetAsync(game.CharacterName, cancellation).ConfigureAwait(false);
             var scene     = Scene.Describe(game, map, _registry, request.Options, request.Text);
@@ -67,12 +89,6 @@ public sealed class PresenceUpdater : IDisposable {
         } catch (OperationCanceledException) when (_cancellation.IsCancellationRequested) {
             // The module is being unloaded.
         }
-    }
-
-    /// <summary>Removes everything that others can see, because the game was closed.</summary>
-    public async Task HideAsync() {
-        _discord.Hide();
-        await _liveMap.StopAsync(DateTime.UtcNow, _cancellation.Token).ConfigureAwait(false);
     }
 
     public void Dispose() {

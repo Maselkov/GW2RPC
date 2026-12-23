@@ -36,6 +36,11 @@ impl RaidAnnouncer {
             return;
         }
 
+        // Without the map's details, this could be WvW. They are loaded again later.
+        if !map.is_known() {
+            return;
+        }
+
         if self.has_announced
             || !settings.announce_raids
             || (map.is_wvw() && !settings.announce_in_wvw)
@@ -195,6 +200,18 @@ mod tests {
         assert_eq!(setup.update(true), 0);
 
         setup.settings.announce_in_wvw = true;
+        assert_eq!(setup.update(true), 2);
+    }
+
+    #[test]
+    fn waits_until_the_map_is_known() {
+        let mut setup = Setup::new();
+
+        // It could be WvW.
+        let map = std::mem::replace(&mut setup.map, MapDetails::unknown(38));
+        assert_eq!(setup.update(true), 0);
+
+        setup.map = map;
         assert_eq!(setup.update(true), 2);
     }
 

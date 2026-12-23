@@ -104,37 +104,52 @@ impl ConfigFile {
 }
 
 fn section_of(line: &str) -> Option<&str> {
-    line.trim().strip_prefix('[')?.split(']').next()
+    // Some editors start the file with an invisible character.
+    let line = line.trim_start_matches('\u{feff}').trim();
+    line.strip_prefix('[')?.split(']').next()
 }
 
 /// Splits an entry into key and value. Keys are not case-sensitive.
 fn entry_of(line: &str) -> Option<(&str, &str)> {
-    let line = line.trim().trim_start_matches('\u{feff}');
+    let line = line.trim_start_matches('\u{feff}').trim();
     if line.starts_with(['#', ';', '[']) {
         return None;
     }
     let (key, value) = line.split_once(['=', ':'])?;
-    // Something like "; explanation" after a value is a comment, as in the readme.
-    let value = value
-        .split(" ;")
-        .next()
-        .unwrap_or(value)
-        .split("\t;")
-        .next()
-        .unwrap_or(value);
-    Some((key.trim(), value.trim()))
+    Some((key.trim(), split_comment(value).0.trim()))
+}
+
+/// Splits off a comment such as "  ; explanation" after a value, as in the readme.
+fn split_comment(value: &str) -> (&str, &str) {
+    let start = value
+        .match_indices(';')
+        .map(|(index, _)| index)
+        .find(|&index| value[..index].ends_with([' ', '\t']));
+    let end = value[..start.unwrap_or(value.len())].trim_end().len();
+    value.split_at(end)
 }
 
 fn find(text: &str, section: &str, key: &str) -> Option<String> {
     let mut current = "";
-    for line in text.lines() {
+    let mut lines = text.lines();
+
+    while let Some(line) = lines.next() {
         if let Some(name) = section_of(line) {
             current = name;
         } else if let Some((name, value)) = entry_of(line)
             && current.eq_ignore_ascii_case(section)
             && name.eq_ignore_ascii_case(key)
         {
-            return Some(value.to_owned());
+            let mut value = value.to_owned();
+
+            // A list can continue on the next lines if they are indented.
+            for line in lines.take_while(|line| line.starts_with([' ', '\t'])) {
+                if !value.ends_with(',') {
+                    break;
+                }
+                value += split_comment(line).0.trim();
+            }
+            return Some(value);
         }
     }
     None
@@ -154,7 +169,8 @@ fn replace(text: &str, section: &str, key: &str, value: &str) -> String {
             continue;
         }
         if entry_of(line).is_some_and(|(name, _)| name.eq_ignore_ascii_case(key)) {
-            *line = format!("{key} = {value}");
+            let old = line.split_once(['=', ':']).unwrap_or_default().1;
+            *line = format!("{key} = {value}{}", split_comment(old).1);
             return lines.join(newline) + newline;
         }
         if !line.trim().is_empty() {
@@ -226,6 +242,38 @@ mod tests {
             Config::parse("[Settings]\nCloseWithGw2 = True    ; Exit with the game")
                 .close_with_game
         );
+    }
+
+    #[test]
+    fn first_section_is_found_despite_a_byte_order_mark() {
+        let text = "\u{feff}[LiveMap]\r\nSharePosition = True\r\n";
+        assert!(Config::parse(text).settings.share_position);
+
+        let changed = replace(text, "LiveMap", "SharePosition", "False");
+        assert_eq!(changed, text.replace("True", "False"));
+    }
+
+    #[test]
+    fn lists_can_have_several_lines() {
+        let config = Config::parse(
+            "[Webhooks]\nWebHook = https://a.test/1,\n  https://b.test/2, ; second\n\thttps://c.test/3\n  AnnounceRaid = False\n",
+        );
+        assert_eq!(
+            config.settings.webhook_urls(),
+            ["https://a.test/1", "https://b.test/2", "https://c.test/3"]
+        );
+        assert!(!config.settings.announce_raids);
+    }
+
+    #[test]
+    fn comments_after_a_value_are_kept() {
+        let changed = replace(
+            "[LiveMap]\nSharePosition = False   ; Show it\n",
+            "LiveMap",
+            "SharePosition",
+            "True",
+        );
+        assert_eq!(changed, "[LiveMap]\nSharePosition = True   ; Show it\n");
     }
 
     #[test]

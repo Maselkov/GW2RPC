@@ -117,6 +117,12 @@ pub fn run() {
         *config.lock().unwrap().switch(switch) = is_on;
         if let Err(error) = file.set(switch, is_on) {
             log::warn!("Could not change config.ini: {error}");
+            // Otherwise someone could believe that they have turned off sharing for good.
+            let problem = format!(
+                "Your choice only applies until GW2RPC is closed, because config.ini could not be changed. \
+                 Please change it there yourself.\n\n{error}"
+            );
+            std::thread::spawn(move || show_error(&problem));
         }
     };
 
