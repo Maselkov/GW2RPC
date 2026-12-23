@@ -3,6 +3,7 @@
 use crate::app::{App, CLIENT};
 use crate::config::{ConfigFile, Switch};
 use crate::logging;
+use crate::version::is_newer;
 use crate::windows::{SingleInstance, ask, open_in_browser, show_error, show_info};
 use gw2rpc_core::http::{Http, HttpClient};
 use gw2rpc_core::localization::Localizer;
@@ -176,17 +177,11 @@ fn check_for_updates(http: &HttpClient, text: &Localizer) {
         Ok(json) => serde_json::from_str::<serde_json::Value>(&json).unwrap_or_default(),
         Err(error) => return log::warn!("Could not check for updates: {error}"),
     };
-    // The version is a number like 2.55, as the previous client expects it.
-    let current: f64 = concat!(
-        env!("CARGO_PKG_VERSION_MAJOR"),
-        ".",
-        env!("CARGO_PKG_VERSION_MINOR")
-    )
-    .parse()
-    .unwrap_or(0.0);
-    let Some(latest) = answer["build"].as_f64().filter(|latest| *latest > current) else {
+    let latest = answer["version"].as_str().unwrap_or_default();
+    if !is_newer(latest, env!("CARGO_PKG_VERSION")) {
         return;
-    };
+    }
+
     log::info!("Version {latest} is available");
     let question = "There is a new update for GW2 Rich Presence available. Would you like to be taken to the download page now?";
     if ask(text.get(question)) {
