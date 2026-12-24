@@ -90,15 +90,18 @@ You can also look at the module on [blishhud.com](https://blishhud.com/modules/?
 
 You need [Raidcore Nexus](https://raidcore.gg/Nexus), which loads addons directly into the game. Our addon is new, so please [tell us](#questions) about any problems.
 
-1. Download `gw2rpc_nexus.dll` from the [releases](https://github.com/Maselkov/GW2RPC/releases).
-2. Move it to the `addons` folder inside your Guild Wars 2 folder.
-3. In the game, open Nexus and load **GW2RPC**. Your status appears on Discord within a few seconds.
-4. *Optional:* open the addon's options and enter an API key with the `account` and `characters` permissions to show your guild tag and region.
+1. In the game, open Nexus and go to **Addons** > **Library**.
+2. Click **Install** next to **GW2RPC**. If it is not active yet, click **Load** under **Installed**. Your status appears on Discord within a few seconds.
+3. *Optional:* open the addon's options and enter an API key with the `account` and `characters` permissions to show your guild tag and region.
 
 > [!IMPORTANT]
 > Only one addon or program can show your Discord status. If you use Discordant for its voice overlay, turn off its Rich Presence. Also turn off GW2WvWPresence or any other addon that shows a status.
 
+You can also look at the addon on [raidcore.gg](https://raidcore.gg/gw2/addons/190).
+
 **Updating:** Nexus updates the addon by itself.
+
+**Installing by hand:** download `gw2rpc_nexus.dll` from the [releases](https://github.com/Maselkov/GW2RPC/releases), move it to the `addons` folder inside your Guild Wars 2 folder and load it in Nexus.
 
 The settings are stored in `addons\GW2RPC\settings.json`. This file contains your API key and webhook URLs, so do not share it.
 
@@ -348,7 +351,7 @@ GitHub Actions builds and tests every change to the addon or the core and attach
    git push origin nexus-v0.1.0
    ```
 
-This creates a GitHub release with the `.dll`, which is not marked as "latest" for the same reason as the module. The same file is copied to [GW2RPC-Nexus](https://github.com/Maselkov/GW2RPC-Nexus) as release `v0.1.0`. That repository has nothing but the releases of the addon, and Nexus looks there for updates. It picks the release with the highest version, which would always be the standalone client in this repository.
+This creates a GitHub release with the `.dll`, which is not marked as "latest" for the same reason as the module. The same file is copied to [GW2RPC-Nexus](https://github.com/Maselkov/GW2RPC-Nexus) as release `v0.1.0`. That repository has nothing but the releases of the addon, and Nexus looks there for updates and new installations. It picks the release with the highest version, which would always be the standalone client in this repository. Nothing has to be changed on raidcore.gg.
 
 The workflow needs the secret `NEXUS_RELEASE_TOKEN` in this repository: a [fine-grained token](https://github.com/settings/personal-access-tokens/new) that has access to only `GW2RPC-Nexus`, with read and write permission for *Contents*. Replace it before it expires.
 
