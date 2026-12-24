@@ -567,7 +567,21 @@
                     "radius": 1600
                 }        
             ]
-        }           
+        },
+        {
+            "id": 1636,
+            "name": "Solitary Throne",
+            "bosses": [
+                {
+                    "name": "Eternal Tyrant",
+                    "coord": [
+                        1658,
+                        -16
+                    ],
+                    "radius": 3082
+                }
+            ]
+        }
     ],
     "raids": {
         "1062": [
