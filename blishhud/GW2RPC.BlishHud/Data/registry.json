@@ -1129,6 +1129,28 @@
             "radius": 117,
             "type": "boss"
             }                        
+        ],
+        "1609": [
+            {
+                "coord": [
+                    9934,
+                    58510
+                ],
+                "id": "kela",
+                "radius": 85,
+                "type": "boss"
+            }
+        ],
+        "1638": [
+            {
+                "coord": [
+                    11589,
+                    54641
+                ],
+                "id": "vloxx",
+                "radius": 108,
+                "type": "boss"
+            }
         ]
     },
     "regions": {
